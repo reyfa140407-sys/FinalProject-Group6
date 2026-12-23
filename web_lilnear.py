@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 from PIL import Image, ImageDraw
 
 st.set_page_config(
-    page_title="Vectoria — Linear Algebra Project (Group 8)",
+    page_title="Vectoria — Linear Algebra Project (Group 6)",
     page_icon="📐",
     layout="wide",
     initial_sidebar_state="expanded"
