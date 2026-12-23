@@ -1061,3 +1061,5 @@ elif st.session_state.active_page == "transform":
             rf"\begin{{bmatrix}} {fmt(p_out[0], 2)} \\ {fmt(p_out[1], 2)} \\ 1 \end{{bmatrix}}"
         )
         st.success(f"Result: **(x', y') = ({fmt(p_out[0], 2)}, {fmt(p_out[1], 2)})**")
+        from sound_fx import add_click_sounds
+add_click_sounds()
