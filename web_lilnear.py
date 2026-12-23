@@ -158,13 +158,18 @@ p, label, .stMarkdown {
     margin-bottom: 0.45rem;
     transition: all 0.18s ease;
 }
-[data-testid="stSidebar"] button[kind="primary"] {
+button[kind="primary"] {
     background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
     color: #FFFFFF !important;
     border: none !important;
     box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25) !important;
 }
-[data-testid="stSidebar"] button[kind="primary"] * {
+button[kind="primary"]:hover {
+    background: linear-gradient(135deg, #1E40AF 0%, #1D4ED8 100%) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.30) !important;
+}
+button[kind="primary"] * {
     color: #FFFFFF !important;
 }
 [data-testid="stSidebar"] button[kind="secondary"] {
@@ -255,7 +260,6 @@ p, label, .stMarkdown {
     max-height: 132px !important;
     border-radius: 50% !important;
     object-fit: cover !important;
-    object-position: center 20% !important;
     display: block !important;
     margin: 0 auto 1rem auto !important;
     border: 4px solid #DBEAFE !important;
@@ -301,6 +305,37 @@ p, label, .stMarkdown {
     color: #475569;
     text-align: center;
     width: 100%;
+    line-height: 1.45;
+}
+.nav-card {
+    background: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    border-radius: 18px;
+    padding: 1.35rem 1.4rem;
+    margin-bottom: 0.65rem;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    min-height: 138px;
+}
+.nav-card-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 0.5rem;
+}
+.nav-card-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.16rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0 0 0.35rem 0;
+}
+.nav-card-desc {
+    font-size: 0.88rem;
+    color: #64748B;
+    margin: 0;
     line-height: 1.45;
 }
 .soft-card {
@@ -359,39 +394,44 @@ p, label, .stMarkdown {
 """, unsafe_allow_html=True)
 
 # ==============================================================================
-# SESSION STATE DEFAULTS (SAFE FOR RELOADS & CALLBACKS)
+# SESSION STATE DEFAULTS & NAVIGATION CALLBACK
 # ==============================================================================
 VALID_PAGES = {"team", "vectors", "transform"}
 if "active_page" not in st.session_state or st.session_state.active_page not in VALID_PAGES:
     st.session_state.active_page = "team"
 
-if "team_members" not in st.session_state:
-    st.session_state.team_members = [
-        {
-            "Name": "Reyfa Nabila Putri (Team Leader)",
-            "ID": "004202500123",
-            "Role": "Vector Operations Engine & 2D/3D Mathematical Modeling",
-            "Photo": DEFAULT_AVATARS[0],
-            "BadgeBg": "#DBEAFE",
-            "BadgeColor": "#1D4ED8"
-        },
-        {
-            "Name": "Bunga Gembira",
-            "ID": "004202300037",
-            "Role": "2D/3D Interactive Visualization & Geometric Analysis",
-            "Photo": DEFAULT_AVATARS[1],
-            "BadgeBg": "#CCFBF1",
-            "BadgeColor": "#0F766E"
-        },
-        {
-            "Name": "Kenzie Adityawarman",
-            "ID": "00420250008",
-            "Role": "2D Matrix Image Transformations & UI Design",
-            "Photo": DEFAULT_AVATARS[2],
-            "BadgeBg": "#E0E7FF",
-            "BadgeColor": "#4338CA"
-        }
-    ]
+def go_to_page(page_key):
+    st.session_state.active_page = page_key
+
+TEAM_MEMBERS = [
+    {
+        "Name": "Reyfa Nabila Putri",
+        "ID": "004202500123",
+        "Role": "Vector Operations Engine & 2D/3D Mathematical Modeling",
+        "Photo": DEFAULT_AVATARS[0],
+        "PhotoPos": "center 20%",
+        "BadgeBg": "#DBEAFE",
+        "BadgeColor": "#1D4ED8"
+    },
+    {
+        "Name": "Bunga Gembira",
+        "ID": "004202300037",
+        "Role": "2D/3D Interactive Visualization & Geometric Analysis",
+        "Photo": DEFAULT_AVATARS[1],
+        "PhotoPos": "center 65%",
+        "BadgeBg": "#CCFBF1",
+        "BadgeColor": "#0F766E"
+    },
+    {
+        "Name": "Kenzie Adityawarman",
+        "ID": "00420250008",
+        "Role": "2D Matrix Image Transformations & UI Design",
+        "Photo": DEFAULT_AVATARS[2],
+        "PhotoPos": "center 20%",
+        "BadgeBg": "#E0E7FF",
+        "BadgeColor": "#4338CA"
+    }
+]
 
 VEC_DEFAULTS = {
     "u_x": 3.0, "u_y": 2.0, "u_z": 1.5,
@@ -453,9 +493,13 @@ with st.sidebar:
     ]
     for page_key, page_label in nav_items:
         btn_type = "primary" if st.session_state.active_page == page_key else "secondary"
-        if st.button(page_label, key=f"nav_{page_key}", type=btn_type):
-            st.session_state.active_page = page_key
-            st.rerun()
+        st.button(
+            page_label,
+            key=f"nav_{page_key}",
+            type=btn_type,
+            on_click=go_to_page,
+            args=(page_key,)
+        )
 
     st.markdown("---")
     st.markdown("**Class:** `IE Class 2`")
@@ -463,7 +507,7 @@ with st.sidebar:
     st.markdown("**Modules:** `3 Interactive Menus`")
 
 # ==============================================================================
-# MENU 1: TEAM PROFILE (NAME, PHOTO, SID)
+# MENU 1: TEAM PROFILE & QUICK MODULE NAVIGATION
 # ==============================================================================
 if st.session_state.active_page == "team":
     st.markdown("""
@@ -475,11 +519,11 @@ if st.session_state.active_page == "team":
     """, unsafe_allow_html=True)
 
     cols = st.columns(3)
-    for idx, member in enumerate(st.session_state.team_members):
+    for idx, member in enumerate(TEAM_MEMBERS):
         with cols[idx]:
             st.markdown(f"""
             <div class="member-card">
-                <img src="{member['Photo']}" class="member-photo" alt="{member['Name']}"/>
+                <img src="{member['Photo']}" class="member-photo" style="object-position: {member['PhotoPos']};" alt="{member['Name']}"/>
                 <div>
                     <span class="member-badge" style="background:{member['BadgeBg']}; color:{member['BadgeColor']};">MEMBER 0{idx+1}</span>
                 </div>
@@ -489,38 +533,43 @@ if st.session_state.active_page == "team":
             </div>
             """, unsafe_allow_html=True)
 
-    st.write("")
-    with st.expander("✏️ Edit Team Profiles & Preview Temporary Photo"):
-        st.caption("Upload permanently by naming files `member1.jpeg`, `member2.jpeg`, and `member3.jpeg` inside your GitHub repository.")
-        with st.form("edit_team_form"):
-            updated_members = []
-            for idx, member in enumerate(st.session_state.team_members):
-                st.markdown(f"**Member 0{idx+1}**")
-                c1, c2, c3, c4 = st.columns([1.3, 0.9, 1.8, 1.3])
-                with c1:
-                    nama = st.text_input("Full Name", value=member["Name"], key=f"nama_{idx}")
-                with c2:
-                    nim = st.text_input("Student ID (SID)", value=member["ID"], key=f"nim_{idx}")
-                with c3:
-                    peran = st.text_input("Role / Contribution", value=member["Role"], key=f"peran_{idx}")
-                with c4:
-                    uploaded_photo = st.file_uploader("Upload Photo", type=["png", "jpg", "jpeg", "webp"], key=f"photo_{idx}")
+    st.markdown("---")
+    st.subheader("🚀 Explore Interactive Modules")
 
-                photo_uri = member["Photo"]
-                if uploaded_photo is not None:
-                    raw_bytes = uploaded_photo.getvalue()
-                    mime = uploaded_photo.type or "image/png"
-                    photo_uri = f"data:{mime};base64,{base64.b64encode(raw_bytes).decode('utf-8')}"
+    nav_c1, nav_c2 = st.columns(2)
+    with nav_c1:
+        st.markdown("""
+        <div class="nav-card" style="border-left: 5px solid #2563EB;">
+            <span class="nav-card-badge" style="background:#DBEAFE; color:#1D4ED8;">MENU 02</span>
+            <div class="nav-card-title">📊 Vector Operations & Visualization (2D & 3D)</div>
+            <p class="nav-card-desc">Compute addition, subtraction, scalar multiplication, dot product, angle, projection, and cross product with interactive 2D & 3D Plotly charts.</p>
+        </div>
+        """, unsafe_allow_html=True)
+        st.button(
+            "Open Menu 2 — Vector Operations →",
+            key="home_go_vectors",
+            type="primary",
+            use_container_width=True,
+            on_click=go_to_page,
+            args=("vectors",)
+        )
 
-                updated_members.append({
-                    "Name": nama, "ID": nim, "Role": peran, "Photo": photo_uri,
-                    "BadgeBg": member["BadgeBg"], "BadgeColor": member["BadgeColor"]
-                })
-
-            if st.form_submit_button("Save Changes"):
-                st.session_state.team_members = updated_members
-                st.success("Team profile updated for this session.")
-                st.rerun()
+    with nav_c2:
+        st.markdown("""
+        <div class="nav-card" style="border-left: 5px solid #0D9488;">
+            <span class="nav-card-badge" style="background:#CCFBF1; color:#0F766E;">MENU 03</span>
+            <div class="nav-card-title">🖼️ Image Transformations (2D Matrix)</div>
+            <p class="nav-card-desc">Upload any photo and apply Rotation, Scaling, Reflection, Shearing, and Translation with live parameters, 3×3 matrices, inverse T⁻¹, and basis plot.</p>
+        </div>
+        """, unsafe_allow_html=True)
+        st.button(
+            "Open Menu 3 — Image Transformations →",
+            key="home_go_transform",
+            type="primary",
+            use_container_width=True,
+            on_click=go_to_page,
+            args=("transform",)
+        )
 
 # ==============================================================================
 # MENU 2: VECTOR OPERATIONS & VISUALIZATION (2D & 3D)
@@ -550,7 +599,6 @@ elif st.session_state.active_page == "vectors":
         vp2.button("Orthogonal (90°)", on_click=set_vec_preset, args=(4, 0, 0, 0, 4, 0, 1.5), use_container_width=True)
         vp3.button("Parallel (0°)", on_click=set_vec_preset, args=(2, 1, 1, 4, 2, 2, -1.0), use_container_width=True)
 
-    # Inputs for Vector u, Vector v, Scalar k
     in_c1, in_c2, in_c3 = st.columns([1.2, 1.2, 0.8])
     with in_c1:
         st.markdown("**Vector u** (Ocean Blue)")
@@ -602,7 +650,6 @@ elif st.session_state.active_page == "vectors":
         det_2d = float(u[0] * v[1] - u[1] * v[0])
         area_para = abs(det_2d)
 
-    # Display layer toggles
     st.markdown("**Display on Graph:**")
     tg_cols = st.columns(5 if is_3d else 4)
     show_add = tg_cols[0].checkbox("u + v (Parallelogram)", value=True)
@@ -611,7 +658,6 @@ elif st.session_state.active_page == "vectors":
     show_proj = tg_cols[3].checkbox("projᵥ(u)", value=True)
     show_cross = tg_cols[4].checkbox("u × v (Normal)", value=True) if is_3d else False
 
-    # Plot + Key Metrics Side by Side
     plot_col, calc_col = st.columns([1.35, 1.05])
 
     with plot_col:
@@ -747,7 +793,6 @@ elif st.session_state.active_page == "vectors":
         else:
             st.latex(rf"\det([\mathbf{{u}}\ \mathbf{{v}}]) = {fmt(det_2d, 2)}")
 
-    # Structured Summary Table
     st.markdown("---")
     st.subheader("Complete Vector Operations Summary")
     rows = [
@@ -772,7 +817,7 @@ elif st.session_state.active_page == "vectors":
     st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
 # ==============================================================================
-# MENU 3: 2D IMAGE TRANSFORMATIONS (ROTATION, SCALING, REFLECTION, SHEARING, TRANSLATION)
+# MENU 3: 2D IMAGE TRANSFORMATIONS
 # ==============================================================================
 elif st.session_state.active_page == "transform":
     st.markdown("""
@@ -783,7 +828,6 @@ elif st.session_state.active_page == "transform":
     </div>
     """, unsafe_allow_html=True)
 
-    # Top upload & preset buttons
     up_col, pre_col = st.columns([1.2, 2.2])
     with up_col:
         uploaded_img = st.file_uploader(
@@ -812,16 +856,6 @@ elif st.session_state.active_page == "transform":
     w, h = src_img.size
     cx, cy = (w - 1) / 2.0, (h - 1) / 2.0
 
-    # Read current parameters straight from session state so preview renders right at the top!
-    angle_deg = int(st.session_state.tr_rot)
-    sx = float(st.session_state.tr_sx)
-    sy = float(st.session_state.tr_sy)
-    ref_mode = st.session_state.tr_ref
-    shx = float(st.session_state.tr_shx)
-    shy = float(st.session_state.tr_shy)
-    tx = int(st.session_state.tr_tx)
-    ty = int(st.session_state.tr_ty)
-
     def build_matrices(angle_d, s_x, s_y, r_mode, sh_x, sh_y, t_x, t_y):
         rad = np.radians(angle_d)
         c_a, s_a = float(np.cos(rad)), float(np.sin(rad))
@@ -838,12 +872,9 @@ elif st.session_state.active_page == "transform":
         t_ref = np.array([[r_x, 0.0, 0.0], [0.0, r_y, 0.0], [0.0, 0.0, 1.0]])
         t_shear = np.array([[1.0, sh_x, 0.0], [sh_y, 1.0, 0.0], [0.0, 0.0, 1.0]])
         t_trans = np.array([[1.0, 0.0, float(t_x)], [0.0, 1.0, float(t_y)], [0.0, 0.0, 1.0]])
-        # Order (right-to-left): Reflection -> Scaling -> Shearing -> Rotation -> Translation
         t_comp = t_trans @ t_rot @ t_shear @ t_scale @ t_ref
         return t_rot, t_scale, t_ref, t_shear, t_trans, t_comp, c_a, s_a, r_x, r_y
 
-    # Parameter controls arranged clearly in 2 rows (3 + 2), matching requested order
-    # Preview placed directly above via container so Before & After are always visible on top!
     preview_placeholder = st.container()
 
     st.markdown("---")
@@ -911,25 +942,21 @@ elif st.session_state.active_page == "transform":
         ty = tr_b.slider("Shift Y (tᵧ px)", min_value=-200, max_value=200, step=5, key="tr_ty")
         trans_box = st.empty()
 
-    # Build final matrices using active widget values
     T_rot, T_scale, T_ref, T_shear, T_trans, T_center, cos_a, sin_a, rx, ry = build_matrices(
         angle_deg, sx, sy, ref_mode, shx, shy, tx, ty
     )
     det_T = float(np.linalg.det(T_center[:2, :2]))
 
-    # Render individual 3×3 matrices directly inside each card
     rot_box.latex(rf"T_{{\text{{rot}}}} = \begin{{bmatrix}} {fmt(cos_a, 3)} & {fmt(-sin_a, 3)} & 0 \\ {fmt(sin_a, 3)} & {fmt(cos_a, 3)} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
     scale_box.latex(rf"T_{{\text{{scale}}}} = \begin{{bmatrix}} {fmt(sx, 2)} & 0 & 0 \\ 0 & {fmt(sy, 2)} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
     ref_box.latex(rf"T_{{\text{{ref}}}} = \begin{{bmatrix}} {int(rx)} & 0 & 0 \\ 0 & {int(ry)} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
     shear_box.latex(rf"T_{{\text{{shear}}}} = \begin{{bmatrix}} 1 & {fmt(shx, 2)} & 0 \\ {fmt(shy, 2)} & 1 & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
     trans_box.latex(rf"T_{{\text{{trans}}}} = \begin{{bmatrix}} 1 & 0 & {tx} \\ 0 & 1 & {ty} \\ 0 & 0 & 1 \end{{bmatrix}}")
 
-    # Coordinate conversion between screen pixels (Y down) and centered Cartesian plane (Y up)
     C_to_cart = np.array([[1.0, 0.0, -cx], [0.0, -1.0, cy], [0.0, 0.0, 1.0]])
     C_to_px = np.array([[1.0, 0.0, cx], [0.0, -1.0, cy], [0.0, 0.0, 1.0]])
     M_pixel = C_to_px @ T_center @ C_to_cart
 
-    # Render top Before / After / Basis Vector container
     with preview_placeholder:
         vis1, vis2, vis3 = st.columns([1.15, 1.15, 1.1])
         with vis1:
@@ -994,7 +1021,6 @@ elif st.session_state.active_page == "transform":
             )
             st.plotly_chart(fig_b, use_container_width=True)
 
-    # Section 02: Composite Matrix, Inverse Matrix, Parameter Table & Coordinate Calculator
     st.markdown("---")
     st.subheader("02 · Composite Matrix (T), Inverse Matrix (T⁻¹) & Parameters Summary")
 
@@ -1061,6 +1087,6 @@ elif st.session_state.active_page == "transform":
             rf"\begin{{bmatrix}} {fmt(p_out[0], 2)} \\ {fmt(p_out[1], 2)} \\ 1 \end{{bmatrix}}"
         )
         st.success(f"Result: **(x', y') = ({fmt(p_out[0], 2)}, {fmt(p_out[1], 2)})**")
-        
+
 from sound_fx import add_click_sounds
 add_click_sounds()
