@@ -8,15 +8,27 @@ import plotly.graph_objects as go
 from PIL import Image, ImageDraw
 
 st.set_page_config(
-    page_title="Linear Algebra Project — Laptop Recommender & Matrix Lab",
+    page_title="Vectoria — Linear Algebra Project (Group 8)",
     page_icon="📐",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
+RESAMPLE_BICUBIC = Image.Resampling.BICUBIC if hasattr(Image, "Resampling") else Image.BICUBIC
+
 # ==============================================================================
-# AVATAR & PHOTO LOADER (AUTO-LOADS member1/2/3 FILES FROM GITHUB IF UPLOADED)
+# HELPERS: FORMATTING, AVATARS & SAMPLE IMAGE
 # ==============================================================================
+def fmt(x, d=2):
+    val = float(x)
+    if abs(val) < 1e-9:
+        val = 0.0
+    return f"{val:.{d}f}"
+
+def safe_unit(vec):
+    n = float(np.linalg.norm(vec))
+    return (vec / n if n > 1e-12 else np.zeros_like(vec, dtype=float)), n
+
 def make_default_avatar(bg_hex, hair_hex, shirt_hex, accent_hex):
     svg = f"""
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
@@ -39,7 +51,7 @@ def make_default_avatar(bg_hex, hair_hex, shirt_hex, accent_hex):
     return f"data:image/svg+xml;base64,{b64}"
 
 def load_member_photo(base_name, fallback_uri):
-    for ext in ["jpg", "jpeg", "png", "webp", "JPG", "JPEG", "PNG"]:
+    for ext in ["jpg", "jpeg", "png", "webp", "JPG", "JPEG", "PNG", "WEBP"]:
         filename = f"{base_name}.{ext}"
         if os.path.exists(filename):
             with open(filename, "rb") as f:
@@ -49,15 +61,6 @@ def load_member_photo(base_name, fallback_uri):
             return f"data:{mime};base64,{b64}"
     return fallback_uri
 
-DEFAULT_AVATARS = [
-    load_member_photo("member1", make_default_avatar("#DBEAFE", "#1E3A8A", "#2563EB", "#BFDBFE")),
-    load_member_photo("member2", make_default_avatar("#CCFBF1", "#115E59", "#0D9488", "#99F6E4")),
-    load_member_photo("member3", make_default_avatar("#E0E7FF", "#312E81", "#4F46E5", "#C7D2FE"))
-]
-
-# ==============================================================================
-# SAMPLE IMAGE GENERATOR FOR 2D MATRIX TRANSFORMATION STUDIO
-# ==============================================================================
 def generate_sample_grid_image():
     w, h = 480, 360
     img = Image.new("RGB", (w, h), (241, 245, 249))
@@ -68,488 +71,385 @@ def generate_sample_grid_image():
     for y in range(0, h, 30):
         draw.line([(0, y), (w, y)], fill=(203, 213, 225), width=1)
 
-    draw.line([(w // 2, 0), (w // 2, h)], fill=(148, 163, 184), width=2)
-    draw.line([(0, h // 2), (w, h // 2)], fill=(148, 163, 184), width=2)
+    draw.line([(w // 2, 0), (w // 2, h)], fill=(100, 116, 139), width=2)
+    draw.line([(0, h // 2), (w, h // 2)], fill=(100, 116, 139), width=2)
+    draw.text((w - 22, h // 2 + 6), "+X", fill=(71, 85, 105))
+    draw.text((w // 2 + 6, 8), "+Y", fill=(71, 85, 105))
 
-    draw.rounded_rectangle([90, 75, 390, 285], radius=24, fill=(255, 255, 255), outline=(37, 99, 235), width=4)
-    draw.polygon([(240, 105), (165, 225), (315, 225)], fill=(59, 130, 246), outline=(29, 78, 216))
-    draw.ellipse([215, 155, 265, 205], fill=(20, 184, 166), outline=(15, 118, 110), width=3)
-    draw.text((168, 242), "LINEAR ALGEBRA 2D", fill=(15, 23, 42))
+    draw.rounded_rectangle([95, 75, 385, 285], radius=22, fill=(255, 255, 255), outline=(29, 78, 216), width=4)
+    draw.polygon([(240, 105), (165, 215), (315, 215)], fill=(37, 99, 235), outline=(30, 58, 138))
+    draw.ellipse([217, 152, 263, 198], fill=(13, 148, 136), outline=(15, 118, 110), width=3)
+    draw.rectangle([175, 228, 305, 242], fill=(219, 234, 254), outline=(37, 99, 235), width=1)
+    draw.text((196, 252), "VECTORIA  2D", fill=(15, 23, 42))
     return img
 
+def add_2d_vector(fig, x0, y0, x1, y1, name, color, dash="solid", width=3):
+    fig.add_trace(go.Scatter(
+        x=[x0, x1], y=[y0, y1], mode="lines+markers",
+        name=name,
+        line=dict(color=color, width=width, dash=dash),
+        marker=dict(size=[4, 8], color=color),
+        hovertemplate=f"{name}: (%{{x:.2f}}, %{{y:.2f}})<extra></extra>"
+    ))
+    if np.hypot(x1 - x0, y1 - y0) > 1e-6:
+        fig.add_annotation(
+            x=x1, y=y1, ax=x0, ay=y0,
+            xref="x", yref="y", axref="x", ayref="y",
+            showarrow=True, arrowhead=3, arrowsize=1.15,
+            arrowwidth=max(width - 0.5, 1.5), arrowcolor=color
+        )
+
+def add_3d_vector(fig, p0, p1, name, color, dash="solid", width=6):
+    fig.add_trace(go.Scatter3d(
+        x=[p0[0], p1[0]], y=[p0[1], p1[1]], z=[p0[2], p1[2]],
+        mode="lines+markers+text", name=name,
+        text=["", name], textposition="top center",
+        line=dict(color=color, width=width, dash=dash),
+        marker=dict(size=[3, 5], color=color),
+        hovertemplate=f"{name}: (%{{x:.2f}}, %{{y:.2f}}, %{{z:.2f}})<extra></extra>"
+    ))
+
+DEFAULT_AVATARS = [
+    load_member_photo("member1", make_default_avatar("#DBEAFE", "#1E3A8A", "#2563EB", "#BFDBFE")),
+    load_member_photo("member2", make_default_avatar("#CCFBF1", "#115E59", "#0D9488", "#99F6E4")),
+    load_member_photo("member3", make_default_avatar("#E0E7FF", "#312E81", "#4F46E5", "#C7D2FE"))
+]
+
 # ==============================================================================
-# CLEAN NORDIC SLATE & OCEAN BLUE CSS (EYE-PLEASING & HIGH READABILITY)
+# CLEAN NORDIC SLATE & OCEAN BLUE THEME CSS
 # ==============================================================================
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
 
-    .stApp {
-        background-color: #F4F6F9;
-        color: #1E293B;
-        font-family: 'Inter', sans-serif;
-    }
-    h1, h2, h3, h4 {
-        font-family: 'Plus Jakarta Sans', sans-serif !important;
-        color: #0F172A !important;
-        letter-spacing: -0.02em;
-    }
-    p, label, .stMarkdown {
-        color: #334155;
-    }
-
-    /* Clean Calm Sidebar */
-    [data-testid="stSidebar"] {
-        background-color: #EEF2F6;
-        border-right: 1px solid #CBD5E1;
-    }
-    [data-testid="stSidebar"] h1,
-    [data-testid="stSidebar"] h2,
-    [data-testid="stSidebar"] h3,
-    [data-testid="stSidebar"] p,
-    [data-testid="stSidebar"] span {
-        color: #0F172A;
-    }
-    [data-testid="stSidebar"] .stButton > button {
-        width: 100%;
-        border-radius: 12px;
-        padding: 0.72rem 0.95rem;
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-weight: 700;
-        font-size: 0.88rem;
-        letter-spacing: 0.02em;
-        text-align: left;
-        margin-bottom: 0.4rem;
-        transition: all 0.18s ease;
-    }
-    [data-testid="stSidebar"] button[kind="primary"] {
-        background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
-        color: #FFFFFF !important;
-        border: none !important;
-        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25) !important;
-    }
-    [data-testid="stSidebar"] button[kind="primary"] * {
-        color: #FFFFFF !important;
-    }
-    [data-testid="stSidebar"] button[kind="secondary"] {
-        background-color: #FFFFFF !important;
-        color: #1E293B !important;
-        border: 1px solid #CBD5E1 !important;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
-    }
-    [data-testid="stSidebar"] button[kind="secondary"]:hover {
-        background-color: #E0F2FE !important;
-        border-color: #38BDF8 !important;
-        color: #0369A1 !important;
-    }
-
-    /* General Buttons */
-    .stButton > button {
-        background-color: #FFFFFF;
-        color: #1E293B;
-        border: 1px solid #CBD5E1;
-        border-radius: 10px;
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-weight: 600;
-        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
-        transition: all 0.18s ease;
-    }
-    .stButton > button:hover {
-        background-color: #EFF6FF;
-        border-color: #3B82F6;
-        color: #1D4ED8;
-    }
-
-    /* Crisp Hero Header */
-    .hero-box {
-        background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%);
-        border: 1px solid #DCE4EE;
-        border-left: 5px solid #2563EB;
-        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
-        padding: 1.5rem 1.85rem;
-        border-radius: 18px;
-        margin-bottom: 1.5rem;
-    }
-    .hero-pill {
-        display: inline-block;
-        background-color: #EFF6FF;
-        color: #1D4ED8;
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.74rem;
-        font-weight: 700;
-        padding: 4px 11px;
-        border-radius: 999px;
-        border: 1px solid #BFDBFE;
-        margin-bottom: 0.55rem;
-    }
-    .hero-title {
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-size: 2.0rem;
-        font-weight: 800;
-        color: #0F172A;
-        margin: 0;
-        line-height: 1.18;
-    }
-    .hero-desc {
-        font-size: 0.95rem;
-        color: #475569;
-        margin-top: 0.45rem;
-        margin-bottom: 0;
-    }
-
-    /* Aligned Team Member Cards */
-    .member-card {
-        background: #FFFFFF;
-        border: 1px solid #DCE4EE;
-        border-radius: 20px;
-        padding: 1.65rem 1.25rem;
-        text-align: center;
-        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: flex-start;
-        min-height: 365px;
-    }
-    .member-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 10px 26px rgba(37, 99, 235, 0.10);
-    }
-    .member-photo {
-        width: 122px !important;
-        height: 122px !important;
-        min-width: 122px !important;
-        min-height: 122px !important;
-        max-width: 122px !important;
-        max-height: 122px !important;
-        border-radius: 50% !important;
-        object-fit: cover !important;
-        object-position: center 20% !important;
-        display: block !important;
-        margin: 0 auto 0.95rem auto !important;
-        border: 3px solid #DBEAFE !important;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12) !important;
-    }
-    .member-badge {
-        display: inline-block;
-        padding: 3px 13px;
-        border-radius: 999px;
-        font-size: 0.73rem;
-        font-weight: 700;
-        font-family: 'JetBrains Mono', monospace;
-        margin-bottom: 0.4rem;
-    }
-    .member-name {
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-weight: 700;
-        font-size: 1.2rem;
-        line-height: 1.25;
-        color: #0F172A;
-        text-align: center;
-        width: 100%;
-        min-height: 3.1rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 0.2rem 0 0.25rem 0;
-    }
-    .member-id {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.83rem;
-        color: #64748B;
-        text-align: center;
-        width: 100%;
-        margin-bottom: 0.85rem;
-    }
-    .member-role {
-        border-top: 1px dashed #CBD5E1;
-        padding-top: 0.75rem;
-        font-size: 0.89rem;
-        color: #475569;
-        text-align: center;
-        width: 100%;
-        line-height: 1.45;
-    }
-
-    /* Best Match Winner Card */
-    .winner-box {
-        background: #FFFFFF;
-        border: 1.5px solid #93C5FD;
-        box-shadow: 0 8px 24px rgba(37, 99, 235, 0.08);
-        border-radius: 20px;
-        padding: 1.5rem 1.7rem;
-        margin-bottom: 1.3rem;
-    }
-    .match-chip {
-        display: inline-block;
-        background: linear-gradient(135deg, #1D4ED8 0%, #0D9488 100%);
-        color: #FFFFFF;
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.77rem;
-        font-weight: 700;
-        padding: 4px 12px;
-        border-radius: 999px;
-        margin-bottom: 0.5rem;
-    }
-    .price-tag {
-        display: inline-block;
-        background-color: #CCFBF1;
-        color: #0F766E;
-        font-family: 'JetBrains Mono', monospace;
-        font-weight: 700;
-        font-size: 1.02rem;
-        padding: 5px 14px;
-        border-radius: 10px;
-        border: 1px solid #99F6E4;
-    }
-    .spec-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
-        gap: 0.75rem;
-        margin-top: 1rem;
-    }
-    .spec-box {
-        background-color: #F8FAFC;
-        border: 1px solid #E2E8F0;
-        border-radius: 12px;
-        padding: 0.7rem 0.9rem;
-    }
-    .spec-lbl {
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.69rem;
-        font-weight: 700;
-        color: #64748B;
-        text-transform: uppercase;
-    }
-    .spec-txt {
-        font-weight: 700;
-        font-size: 0.92rem;
-        color: #0F172A;
-        margin-top: 2px;
-    }
-    .soft-card {
-        background: #FFFFFF;
-        border: 1px solid #DCE4EE;
-        border-radius: 16px;
-        padding: 1.15rem 1.3rem;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-        margin-bottom: 1rem;
-    }
-
-    /* Styled Matrix Transformation Cards */
-    .op-card-header {
-        background: #FFFFFF;
-        border: 1px solid #DCE4EE;
-        border-radius: 14px;
-        padding: 0.75rem 1rem;
-        margin-bottom: 0.55rem;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
-    }
-    .op-badge {
-        display: inline-block;
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 0.72rem;
-        font-weight: 700;
-        padding: 3px 10px;
-        border-radius: 999px;
-        margin-bottom: 0.25rem;
-    }
-    .op-title {
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-size: 1.04rem;
-        font-weight: 800;
-        color: #0F172A;
-        margin: 0;
-    }
-    .op-sub {
-        font-size: 0.8rem;
-        color: #64748B;
-        margin: 0.15rem 0 0 0;
-    }
-    .matrix-box {
-        background: #FFFFFF;
-        border: 1.5px solid #BFDBFE;
-        border-radius: 18px;
-        padding: 1.25rem 1.4rem;
-        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.06);
-        margin-bottom: 1rem;
-    }
-
-    /* Clean Tabs & Metrics */
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 8px;
-    }
-    .stTabs [data-baseweb="tab"] {
-        background-color: #FFFFFF;
-        border: 1px solid #CBD5E1;
-        border-radius: 10px;
-        padding: 8px 16px;
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        font-weight: 700;
-        color: #334155;
-    }
-    .stTabs [aria-selected="true"] {
-        background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
-        color: #FFFFFF !important;
-        border-color: transparent !important;
-    }
-    [data-testid="stMetric"] {
-        background-color: #FFFFFF;
-        border: 1px solid #DCE4EE;
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-        padding: 0.95rem 1.1rem;
-        border-radius: 14px;
-    }
+.stApp {
+    background-color: #F4F6F9;
+    color: #1E293B;
+    font-family: 'Inter', sans-serif;
+}
+h1, h2, h3, h4 {
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    color: #0F172A !important;
+    letter-spacing: -0.02em;
+}
+p, label, .stMarkdown {
+    color: #334155;
+}
+[data-testid="stSidebar"] {
+    background-color: #EEF2F6;
+    border-right: 1px solid #CBD5E1;
+}
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3,
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] span {
+    color: #0F172A;
+}
+[data-testid="stSidebar"] .stButton > button {
+    width: 100%;
+    border-radius: 12px;
+    padding: 0.72rem 0.95rem;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 700;
+    font-size: 0.88rem;
+    letter-spacing: 0.01em;
+    text-align: left;
+    margin-bottom: 0.45rem;
+    transition: all 0.18s ease;
+}
+[data-testid="stSidebar"] button[kind="primary"] {
+    background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25) !important;
+}
+[data-testid="stSidebar"] button[kind="primary"] * {
+    color: #FFFFFF !important;
+}
+[data-testid="stSidebar"] button[kind="secondary"] {
+    background-color: #FFFFFF !important;
+    color: #1E293B !important;
+    border: 1px solid #CBD5E1 !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+[data-testid="stSidebar"] button[kind="secondary"]:hover {
+    background-color: #E0F2FE !important;
+    border-color: #38BDF8 !important;
+    color: #0369A1 !important;
+}
+.stButton > button {
+    background-color: #FFFFFF;
+    color: #1E293B;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    transition: all 0.18s ease;
+}
+.stButton > button:hover {
+    background-color: #EFF6FF;
+    border-color: #3B82F6;
+    color: #1D4ED8;
+}
+.hero-box {
+    background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%);
+    border: 1px solid #DCE4EE;
+    border-left: 5px solid #2563EB;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    padding: 1.45rem 1.8rem;
+    border-radius: 18px;
+    margin-bottom: 1.35rem;
+}
+.hero-pill {
+    display: inline-block;
+    background-color: #EFF6FF;
+    color: #1D4ED8;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.73rem;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid #BFDBFE;
+    margin-bottom: 0.5rem;
+}
+.hero-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.95rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0;
+    line-height: 1.18;
+}
+.hero-desc {
+    font-size: 0.94rem;
+    color: #475569;
+    margin-top: 0.4rem;
+    margin-bottom: 0;
+}
+.member-card {
+    background: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    border-radius: 20px;
+    padding: 1.7rem 1.25rem;
+    text-align: center;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 360px;
+}
+.member-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 26px rgba(37, 99, 235, 0.10);
+}
+.member-photo {
+    width: 132px !important;
+    height: 132px !important;
+    min-width: 132px !important;
+    min-height: 132px !important;
+    max-width: 132px !important;
+    max-height: 132px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    object-position: center 20% !important;
+    display: block !important;
+    margin: 0 auto 1rem auto !important;
+    border: 4px solid #DBEAFE !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12) !important;
+}
+.member-badge {
+    display: inline-block;
+    padding: 3px 13px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 0.4rem;
+}
+.member-name {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 700;
+    font-size: 1.18rem;
+    line-height: 1.25;
+    color: #0F172A;
+    text-align: center;
+    width: 100%;
+    min-height: 3.0rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0.2rem 0 0.2rem 0;
+}
+.member-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    color: #1D4ED8;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    padding: 3px 12px;
+    border-radius: 8px;
+    margin-bottom: 0.9rem;
+}
+.member-role {
+    border-top: 1px dashed #CBD5E1;
+    padding-top: 0.75rem;
+    font-size: 0.88rem;
+    color: #475569;
+    text-align: center;
+    width: 100%;
+    line-height: 1.45;
+}
+.soft-card {
+    background: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    border-radius: 16px;
+    padding: 1.05rem 1.25rem;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    margin-bottom: 0.9rem;
+}
+.op-card-header {
+    background: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    border-radius: 12px;
+    padding: 0.65rem 0.9rem;
+    margin-bottom: 0.5rem;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+}
+.op-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 0.2rem;
+}
+.op-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.0rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0;
+}
+.op-sub {
+    font-size: 0.78rem;
+    color: #64748B;
+    margin: 0.1rem 0 0 0;
+}
+.matrix-banner {
+    background: #FFFFFF;
+    border: 1.5px solid #BFDBFE;
+    border-radius: 14px;
+    padding: 0.9rem 1.15rem;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.05);
+    margin-bottom: 0.9rem;
+}
+[data-testid="stMetric"] {
+    background-color: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    padding: 0.85rem 1rem;
+    border-radius: 14px;
+}
 </style>
 """, unsafe_allow_html=True)
 
 # ==============================================================================
-# REAL MARKET LAPTOP DATASET (2026)
+# SESSION STATE DEFAULTS (SAFE FOR RELOADS & CALLBACKS)
 # ==============================================================================
-def load_initial_laptops():
-    return pd.DataFrame([
-        {
-            "Model": "Axioo Hype 5 AMD X5-2", "OS": "Windows 11", "Price_IDR_M": 6.40,
-            "Processor": "AMD Ryzen 5 7430U", "GPU": "AMD Radeon Graphics",
-            "RAM": "16 GB DDR4", "Storage": "512 GB NVMe SSD",
-            "Display": '14.0" FHD IPS (1920 x 1080 px)', "Weight_Kg": 1.41,
-            "CPU": 6.8, "Graphics": 4.2, "Display_Score": 6.5, "Portability": 8.4,
-            "Battery": 7.0, "Memory": 7.6, "Build": 6.2, "Value": 9.6
-        },
-        {
-            "Model": "ASUS Vivobook Go 14 E1404FA", "OS": "Windows 11", "Price_IDR_M": 8.50,
-            "Processor": "AMD Ryzen 5 7520U", "GPU": "AMD Radeon 610M",
-            "RAM": "16 GB LPDDR5", "Storage": "512 GB NVMe SSD",
-            "Display": '14.0" FHD (1920 x 1080 px)', "Weight_Kg": 1.38,
-            "CPU": 6.5, "Graphics": 4.0, "Display_Score": 6.4, "Portability": 8.8,
-            "Battery": 7.8, "Memory": 7.8, "Build": 7.2, "Value": 9.0
-        },
-        {
-            "Model": "Lenovo IdeaPad Slim 3 14ABR8", "OS": "Windows 11", "Price_IDR_M": 10.49,
-            "Processor": "AMD Ryzen 7 5825U", "GPU": "AMD Radeon Graphics",
-            "RAM": "16 GB DDR4", "Storage": "512 GB NVMe SSD",
-            "Display": '14.0" FHD IPS 300 nits (1920 x 1080 px)', "Weight_Kg": 1.37,
-            "CPU": 7.6, "Graphics": 4.6, "Display_Score": 7.2, "Portability": 8.7,
-            "Battery": 7.9, "Memory": 7.8, "Build": 7.5, "Value": 8.8
-        },
-        {
-            "Model": "Acer Swift Go 14 OLED", "OS": "Windows 11", "Price_IDR_M": 13.99,
-            "Processor": "Intel Core Ultra 5 125H", "GPU": "Intel Arc Graphics",
-            "RAM": "16 GB LPDDR5X", "Storage": "512 GB Gen4 SSD",
-            "Display": '14.0" 2.8K OLED 90Hz (2880 x 1800 px)', "Weight_Kg": 1.32,
-            "CPU": 8.2, "Graphics": 6.2, "Display_Score": 9.4, "Portability": 9.0,
-            "Battery": 8.3, "Memory": 8.0, "Build": 8.2, "Value": 8.5
-        },
-        {
-            "Model": "Lenovo LOQ 15IAX9 RTX 3050", "OS": "Windows 11", "Price_IDR_M": 13.50,
-            "Processor": "Intel Core i5-12450HX", "GPU": "NVIDIA RTX 3050 6GB",
-            "RAM": "16 GB DDR5", "Storage": "512 GB Gen4 SSD",
-            "Display": '15.6" FHD IPS 144Hz 100% sRGB (1920 x 1080 px)', "Weight_Kg": 2.38,
-            "CPU": 8.4, "Graphics": 8.2, "Display_Score": 8.0, "Portability": 4.5,
-            "Battery": 5.2, "Memory": 8.2, "Build": 7.8, "Value": 8.7
-        },
-        {
-            "Model": "Apple MacBook Air 13 M2", "OS": "macOS", "Price_IDR_M": 14.99,
-            "Processor": "Apple M2 (8-Core CPU)", "GPU": "Apple 8-Core GPU",
-            "RAM": "16 GB Unified Memory", "Storage": "256 GB SSD",
-            "Display": '13.6" Liquid Retina IPS (2560 x 1664 px)', "Weight_Kg": 1.24,
-            "CPU": 8.3, "Graphics": 6.4, "Display_Score": 8.8, "Portability": 9.6,
-            "Battery": 9.6, "Memory": 7.2, "Build": 9.4, "Value": 8.0
-        },
-        {
-            "Model": "HP Victus 15 RTX 4050", "OS": "Windows 11", "Price_IDR_M": 16.50,
-            "Processor": "Intel Core i5-13420H", "GPU": "NVIDIA RTX 4050 6GB",
-            "RAM": "16 GB DDR4", "Storage": "512 GB Gen4 SSD",
-            "Display": '15.6" FHD IPS 144Hz (1920 x 1080 px)', "Weight_Kg": 2.29,
-            "CPU": 8.6, "Graphics": 8.9, "Display_Score": 7.6, "Portability": 4.8,
-            "Battery": 5.6, "Memory": 8.2, "Build": 7.6, "Value": 8.4
-        },
-        {
-            "Model": "ASUS Zenbook 14 OLED UX3405", "OS": "Windows 11", "Price_IDR_M": 19.49,
-            "Processor": "Intel Core Ultra 7 155H", "GPU": "Intel Arc Graphics",
-            "RAM": "16 GB LPDDR5X", "Storage": "1 TB Gen4 SSD",
-            "Display": '14.0" 3K Lumina OLED 120Hz (2880 x 1800 px)', "Weight_Kg": 1.20,
-            "CPU": 8.8, "Graphics": 6.8, "Display_Score": 9.7, "Portability": 9.5,
-            "Battery": 8.9, "Memory": 8.8, "Build": 9.2, "Value": 7.6
-        },
-        {
-            "Model": "Apple MacBook Air 13 M3", "OS": "macOS", "Price_IDR_M": 18.99,
-            "Processor": "Apple M3 (8-Core CPU)", "GPU": "Apple 10-Core GPU",
-            "RAM": "16 GB Unified Memory", "Storage": "512 GB SSD",
-            "Display": '13.6" Liquid Retina IPS (2560 x 1664 px)', "Weight_Kg": 1.24,
-            "CPU": 8.9, "Graphics": 7.0, "Display_Score": 8.9, "Portability": 9.6,
-            "Battery": 9.7, "Memory": 8.4, "Build": 9.5, "Value": 7.5
-        },
-        {
-            "Model": "ASUS ROG Zephyrus G14 OLED", "OS": "Windows 11", "Price_IDR_M": 28.99,
-            "Processor": "AMD Ryzen 9 8945HS", "GPU": "NVIDIA RTX 4060 8GB",
-            "RAM": "16 GB LPDDR5X", "Storage": "1 TB Gen4 SSD",
-            "Display": '14.0" 3K ROG Nebula OLED 120Hz (2880 x 1800 px)', "Weight_Kg": 1.50,
-            "CPU": 9.5, "Graphics": 9.4, "Display_Score": 9.8, "Portability": 8.5,
-            "Battery": 7.5, "Memory": 8.9, "Build": 9.6, "Value": 6.2
-        },
-        {
-            "Model": "Lenovo ThinkPad X1 Carbon Gen 12", "OS": "Windows 11", "Price_IDR_M": 32.19,
-            "Processor": "Intel Core Ultra 7 155U", "GPU": "Intel Graphics",
-            "RAM": "32 GB LPDDR5X", "Storage": "1 TB Gen4 SSD",
-            "Display": '14.0" WUXGA IPS Anti-Glare (1920 x 1200 px)', "Weight_Kg": 1.09,
-            "CPU": 8.7, "Graphics": 6.0, "Display_Score": 8.5, "Portability": 9.9,
-            "Battery": 9.1, "Memory": 9.6, "Build": 9.9, "Value": 5.5
-        },
-        {
-            "Model": "Apple MacBook Pro 14 M3 Pro", "OS": "macOS", "Price_IDR_M": 34.99,
-            "Processor": "Apple M3 Pro (11-Core CPU)", "GPU": "Apple 14-Core GPU",
-            "RAM": "18 GB Unified Memory", "Storage": "512 GB SSD",
-            "Display": '14.2" Liquid Retina XDR 120Hz (3024 x 1964 px)', "Weight_Kg": 1.61,
-            "CPU": 9.7, "Graphics": 8.8, "Display_Score": 9.9, "Portability": 8.2,
-            "Battery": 9.8, "Memory": 9.0, "Build": 9.8, "Value": 5.2
-        }
-    ])
-
-if "laptop_df" not in st.session_state or "Price_IDR_M" not in st.session_state.laptop_df.columns:
-    st.session_state.laptop_df = load_initial_laptops()
-
-if "active_page" not in st.session_state:
+VALID_PAGES = {"team", "vectors", "transform"}
+if "active_page" not in st.session_state or st.session_state.active_page not in VALID_PAGES:
     st.session_state.active_page = "team"
 
-if "team_members" not in st.session_state or "Photo" not in st.session_state.team_members[0]:
+if "team_members" not in st.session_state:
     st.session_state.team_members = [
         {
-            "Name": "Reyfa Nabila Putri (Team Leader)", "ID": "004202500123",
-            "Role": "Vector Space Modeling (R⁸) & Cosine Similarity Engine",
-            "Photo": DEFAULT_AVATARS[0], "BadgeBg": "#DBEAFE", "BadgeColor": "#1D4ED8"
+            "Name": "Reyfa Nabila Putri (Team Leader)",
+            "ID": "004202500123",
+            "Role": "Vector Operations Engine & 2D/3D Mathematical Modeling",
+            "Photo": DEFAULT_AVATARS[0],
+            "BadgeBg": "#DBEAFE",
+            "BadgeColor": "#1D4ED8"
         },
         {
-            "Name": "Bunga Gembira", "ID": "004202300037",
-            "Role": "Matrix Operations, Gaussian Elimination, Inverse & Eigenvalues",
-            "Photo": DEFAULT_AVATARS[1], "BadgeBg": "#CCFBF1", "BadgeColor": "#0F766E"
+            "Name": "Bunga Gembira",
+            "ID": "004202300037",
+            "Role": "2D/3D Interactive Visualization & Geometric Analysis",
+            "Photo": DEFAULT_AVATARS[1],
+            "BadgeBg": "#CCFBF1",
+            "BadgeColor": "#0F766E"
         },
         {
-            "Name": "Kenzie Adityawarman", "ID": "00420250008",
-            "Role": "2D Matrix Image Transformations & UI/UX Visualization",
-            "Photo": DEFAULT_AVATARS[2], "BadgeBg": "#E0E7FF", "BadgeColor": "#4338CA"
+            "Name": "Kenzie Adityawarman",
+            "ID": "00420250008",
+            "Role": "2D Matrix Image Transformations & UI Design",
+            "Photo": DEFAULT_AVATARS[2],
+            "BadgeBg": "#E0E7FF",
+            "BadgeColor": "#4338CA"
         }
     ]
 
-if "q_vals" not in st.session_state or len(st.session_state.q_vals) != 8:
-    st.session_state.q_vals = [8.0, 6.0, 7.5, 8.5, 8.5, 8.0, 7.5, 8.5]
+VEC_DEFAULTS = {
+    "u_x": 3.0, "u_y": 2.0, "u_z": 1.5,
+    "v_x": 1.0, "v_y": 4.0, "v_z": 2.0,
+    "k_val": 1.5
+}
+for k, v in VEC_DEFAULTS.items():
+    if k not in st.session_state:
+        st.session_state[k] = v
 
-FEATURE_COLS = ["CPU", "Graphics", "Display_Score", "Portability", "Battery", "Memory", "Build", "Value"]
+REF_OPTIONS = [
+    "None (Identity Matrix)",
+    "Horizontal Flip (Reflect across Y-axis)",
+    "Vertical Flip (Reflect across X-axis)",
+    "Both Axes (Reflect through Origin)"
+]
+TR_DEFAULTS = {
+    "tr_rot": 0,
+    "tr_sx": 1.0, "tr_sy": 1.0,
+    "tr_ref": REF_OPTIONS[0],
+    "tr_shx": 0.0, "tr_shy": 0.0,
+    "tr_tx": 0, "tr_ty": 0
+}
+for k, v in TR_DEFAULTS.items():
+    if k not in st.session_state:
+        st.session_state[k] = v
+
+def set_vec_preset(ux, uy, uz, vx, vy, vz, k):
+    st.session_state.u_x = float(ux)
+    st.session_state.u_y = float(uy)
+    st.session_state.u_z = float(uz)
+    st.session_state.v_x = float(vx)
+    st.session_state.v_y = float(vy)
+    st.session_state.v_z = float(vz)
+    st.session_state.k_val = float(k)
+
+def set_tr_preset(rot, sx, sy, ref, shx, shy, tx, ty):
+    st.session_state.tr_rot = int(rot)
+    st.session_state.tr_sx = float(sx)
+    st.session_state.tr_sy = float(sy)
+    st.session_state.tr_ref = ref
+    st.session_state.tr_shx = float(shx)
+    st.session_state.tr_shy = float(shy)
+    st.session_state.tr_tx = int(tx)
+    st.session_state.tr_ty = int(ty)
 
 # ==============================================================================
-# SIDEBAR NAVIGATION (4 MENUS WITH ACTIVE HIGHLIGHT)
+# SIDEBAR NAVIGATION (3 MENUS)
 # ==============================================================================
 with st.sidebar:
-    st.markdown("### 📐 Linear Algebra Project")
-    st.caption("LAPTOP RECOMMENDER & MATRIX LAB")
+    st.markdown("### 📐 Vectoria")
+    st.caption("GROUP 8 · IE CLASS 2 · LINEAR ALGEBRA")
     st.markdown("---")
 
     nav_items = [
-        ("team", "👥  1. TEAM PROFILES"),
-        ("recommender", "💻  2. LAPTOP RECOMMENDER"),
-        ("mathlab", "🧮  3. 10 BIG IDEAS LAB"),
-        ("transform", "🖼️  4. 2D MATRIX TRANSFORM")
+        ("team", "👥  1. Team Profile"),
+        ("vectors", "📊  2. Vector Operations (2D & 3D)"),
+        ("transform", "🖼️  3. Image Transformations")
     ]
     for page_key, page_label in nav_items:
         btn_type = "primary" if st.session_state.active_page == page_key else "secondary"
@@ -558,21 +458,19 @@ with st.sidebar:
             st.rerun()
 
     st.markdown("---")
-    st.markdown(f"**Catalog Size:** `{len(st.session_state.laptop_df)} Laptops`")
-    st.markdown("**Vector Space:** `R⁸ (8 Criteria)`")
-    st.markdown("**Image Engine:** `3×3 Affine Matrix`")
-
-df = st.session_state.laptop_df
+    st.markdown("**Class:** `IE Class 2`")
+    st.markdown("**Group:** `Group 8 — Vectoria`")
+    st.markdown("**Modules:** `3 Interactive Menus`")
 
 # ==============================================================================
-# PAGE 1: TEAM PROFILES (3 MEMBERS WITH PHOTOS)
+# MENU 1: TEAM PROFILE (NAME, PHOTO, SID)
 # ==============================================================================
 if st.session_state.active_page == "team":
     st.markdown("""
     <div class="hero-box">
-        <div class="hero-pill">MENU 01 // RESEARCH GROUP</div>
-        <h1 class="hero-title">Meet Our Team</h1>
-        <p class="hero-desc">Linear Algebra Project — Applying the 10 Big Ideas of Linear Algebra and 2D Matrix Transformations to interactive applications.</p>
+        <div class="hero-pill">MENU 01 // GROUP 8 · IE CLASS 2</div>
+        <h1 class="hero-title">Vectoria — Team Profile</h1>
+        <p class="hero-desc">Linear Algebra Final Project featuring interactive 2D/3D vector operations, geometric visualizations, and 2D matrix image transformations.</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -583,759 +481,583 @@ if st.session_state.active_page == "team":
             <div class="member-card">
                 <img src="{member['Photo']}" class="member-photo" alt="{member['Name']}"/>
                 <div>
-                    <span class="member-badge" style="background:{member['BadgeBg']}; color:{member['BadgeColor']};">
-                        MEMBER 0{idx+1}
-                    </span>
+                    <span class="member-badge" style="background:{member['BadgeBg']}; color:{member['BadgeColor']};">MEMBER 0{idx+1}</span>
                 </div>
                 <div class="member-name">{member['Name']}</div>
-                <div class="member-id">Student ID · {member['ID']}</div>
+                <div class="member-id">SID · {member['ID']}</div>
                 <div class="member-role">{member['Role']}</div>
             </div>
             """, unsafe_allow_html=True)
 
-    st.markdown("### ✏️ Customize Team Profiles & Upload Photos")
-    with st.form("edit_team_form"):
-        updated_members = []
-        for idx, member in enumerate(st.session_state.team_members):
-            st.markdown(f"**Member 0{idx+1}**")
-            c1, c2, c3, c4 = st.columns([1.3, 0.9, 1.8, 1.3])
-            with c1:
-                nama = st.text_input("Full Name", value=member["Name"], key=f"nama_{idx}")
-            with c2:
-                nim = st.text_input("Student ID", value=member["ID"], key=f"nim_{idx}")
-            with c3:
-                peran = st.text_input("Project Contribution", value=member["Role"], key=f"peran_{idx}")
-            with c4:
-                uploaded_photo = st.file_uploader("Upload Photo", type=["png", "jpg", "jpeg", "webp"], key=f"photo_{idx}")
+    st.write("")
+    with st.expander("✏️ Edit Team Profiles & Preview Temporary Photo"):
+        st.caption("Upload permanently by naming files `member1.jpeg`, `member2.jpeg`, and `member3.jpeg` inside your GitHub repository.")
+        with st.form("edit_team_form"):
+            updated_members = []
+            for idx, member in enumerate(st.session_state.team_members):
+                st.markdown(f"**Member 0{idx+1}**")
+                c1, c2, c3, c4 = st.columns([1.3, 0.9, 1.8, 1.3])
+                with c1:
+                    nama = st.text_input("Full Name", value=member["Name"], key=f"nama_{idx}")
+                with c2:
+                    nim = st.text_input("Student ID (SID)", value=member["ID"], key=f"nim_{idx}")
+                with c3:
+                    peran = st.text_input("Role / Contribution", value=member["Role"], key=f"peran_{idx}")
+                with c4:
+                    uploaded_photo = st.file_uploader("Upload Photo", type=["png", "jpg", "jpeg", "webp"], key=f"photo_{idx}")
 
-            photo_uri = member["Photo"]
-            if uploaded_photo is not None:
-                raw_bytes = uploaded_photo.getvalue()
-                mime = uploaded_photo.type or "image/png"
-                b64_img = base64.b64encode(raw_bytes).decode("utf-8")
-                photo_uri = f"data:{mime};base64,{b64_img}"
+                photo_uri = member["Photo"]
+                if uploaded_photo is not None:
+                    raw_bytes = uploaded_photo.getvalue()
+                    mime = uploaded_photo.type or "image/png"
+                    photo_uri = f"data:{mime};base64,{base64.b64encode(raw_bytes).decode('utf-8')}"
 
-            updated_members.append({
-                "Name": nama, "ID": nim, "Role": peran, "Photo": photo_uri,
-                "BadgeBg": member["BadgeBg"], "BadgeColor": member["BadgeColor"]
-            })
+                updated_members.append({
+                    "Name": nama, "ID": nim, "Role": peran, "Photo": photo_uri,
+                    "BadgeBg": member["BadgeBg"], "BadgeColor": member["BadgeColor"]
+                })
 
-        if st.form_submit_button("Save Team Profiles"):
-            st.session_state.team_members = updated_members
-            st.success("Team profiles and photos have been updated!")
-            st.rerun()
+            if st.form_submit_button("Save Changes"):
+                st.session_state.team_members = updated_members
+                st.success("Team profile updated for this session.")
+                st.rerun()
 
 # ==============================================================================
-# PAGE 2: LAPTOP RECOMMENDER
+# MENU 2: VECTOR OPERATIONS & VISUALIZATION (2D & 3D)
 # ==============================================================================
-elif st.session_state.active_page == "recommender":
+elif st.session_state.active_page == "vectors":
     st.markdown("""
     <div class="hero-box">
-        <div class="hero-pill">MENU 02 // HARDWARE MATCHER</div>
-        <h1 class="hero-title">Laptop Recommendation System</h1>
-        <p class="hero-desc">Set your maximum budget in IDR and answer 8 simple lifestyle questions. Our vector engine calculates the closest cosine angle match from real market laptops.</p>
+        <div class="hero-pill">MENU 02 // VECTOR CALCULATOR & PLOTTER</div>
+        <h1 class="hero-title">Vector Operations & Visualization (2D / 3D)</h1>
+        <p class="hero-desc">Compute vector addition, subtraction, scalar multiplication, dot product, angle, projection, and cross product with interactive 2D and 3D plots.</p>
     </div>
     """, unsafe_allow_html=True)
 
-    st.markdown("**✨ Quick Lifestyle Presets:**")
-    p1, p2, p3, p4, p5 = st.columns(5)
-    if p1.button("🎓 College & Office"):
-        st.session_state.q_vals = [7.0, 4.0, 7.0, 9.0, 9.0, 7.5, 7.5, 9.5]
-        st.rerun()
-    if p2.button("👩‍💻 Coding & Data"):
-        st.session_state.q_vals = [9.0, 5.5, 8.0, 8.5, 8.5, 9.5, 8.5, 7.5]
-        st.rerun()
-    if p3.button("🎨 Design & Editing"):
-        st.session_state.q_vals = [8.5, 8.5, 10.0, 7.5, 7.5, 9.0, 8.5, 7.0]
-        st.rerun()
-    if p4.button("🎮 3D Gaming"):
-        st.session_state.q_vals = [9.5, 10.0, 8.5, 4.0, 4.5, 9.0, 8.0, 8.0]
-        st.rerun()
-    if p5.button("✈️ Ultralight Travel"):
-        st.session_state.q_vals = [7.5, 4.5, 8.5, 10.0, 9.8, 8.0, 9.5, 6.5]
-        st.rerun()
-
-    st.markdown("---")
-
-    f1, f2 = st.columns([2, 1])
-    with f1:
-        max_budget = st.slider(
-            "💰 Maximum Budget (in Million IDR):",
-            min_value=6.0, max_value=40.0, value=35.0, step=0.5, format="Rp %.1f Million"
+    mode_col, preset_col = st.columns([1.2, 2.2])
+    with mode_col:
+        dim_mode = st.radio(
+            "Coordinate Space:",
+            ["2D Space (ℝ²)", "3D Space (ℝ³)"],
+            horizontal=True
         )
-    with f2:
-        os_filter = st.selectbox("🖥️ Operating System:", ["All OS", "Windows 11", "macOS"])
+    is_3d = dim_mode.startswith("3D")
 
-    st.subheader("01 · Rate Your 8 Daily Priorities (Scale 1 – 10)")
-    q_col1, q_col2 = st.columns(2)
-    questions_en = [
-        "Q1 · Heavy multitasking & fast processor speed",
-        "Q2 · Dedicated graphics for 3D gaming or video rendering",
-        "Q3 · Sharp display resolution & color accuracy (OLED / Retina)",
-        "Q4 · Lightweight portability for commuting & campus life",
-        "Q5 · All-day battery endurance without carrying a charger",
-        "Q6 · Spacious RAM (16GB+) & fast SSD storage capacity",
-        "Q7 · Premium build durability for long-term daily use",
-        "Q8 · Price-to-performance efficiency (best specs per Rupiah)"
-    ]
+    with preset_col:
+        st.write("**Quick Vector Examples:**")
+        vp1, vp2, vp3 = st.columns(3)
+        vp1.button("Default", on_click=set_vec_preset, args=(3, 2, 1.5, 1, 4, 2, 1.5), use_container_width=True)
+        vp2.button("Orthogonal (90°)", on_click=set_vec_preset, args=(4, 0, 0, 0, 4, 0, 1.5), use_container_width=True)
+        vp3.button("Parallel (0°)", on_click=set_vec_preset, args=(2, 1, 1, 4, 2, 2, -1.0), use_container_width=True)
 
-    new_q = []
-    for i, q_text in enumerate(questions_en):
-        target_col = q_col1 if i < 4 else q_col2
-        with target_col:
-            val = st.slider(q_text, 1.0, 10.0, float(st.session_state.q_vals[i]), 0.5, key=f"slider_q_{i}")
-            new_q.append(val)
-    st.session_state.q_vals = new_q
+    # Inputs for Vector u, Vector v, Scalar k
+    in_c1, in_c2, in_c3 = st.columns([1.2, 1.2, 0.8])
+    with in_c1:
+        st.markdown("**Vector u** (Ocean Blue)")
+        uc = st.columns(3 if is_3d else 2)
+        ux = uc[0].number_input("uₓ", step=0.5, key="u_x")
+        uy = uc[1].number_input("uᵧ", step=0.5, key="u_y")
+        uz = uc[2].number_input("u_z", step=0.5, key="u_z") if is_3d else 0.0
 
-    filtered_df = df[df["Price_IDR_M"] <= max_budget].copy()
-    if os_filter != "All OS":
-        filtered_df = filtered_df[filtered_df["OS"] == os_filter].copy()
+    with in_c2:
+        st.markdown("**Vector v** (Teal)")
+        vc = st.columns(3 if is_3d else 2)
+        vx = vc[0].number_input("vₓ", step=0.5, key="v_x")
+        vy = vc[1].number_input("vᵧ", step=0.5, key="v_y")
+        vz = vc[2].number_input("v_z", step=0.5, key="v_z") if is_3d else 0.0
 
-    st.markdown("---")
-    st.subheader("02 · Your Best Matched Laptops")
+    with in_c3:
+        st.markdown("**Scalar Multiplier (k)**")
+        k_val = st.number_input("k (for k·u)", step=0.5, key="k_val")
 
-    if len(filtered_df) == 0:
-        st.warning("No laptops match your current budget and OS filter. Try increasing the budget slider above.")
+    u = np.array([ux, uy, uz], dtype=float) if is_3d else np.array([ux, uy], dtype=float)
+    v = np.array([vx, vy, vz], dtype=float) if is_3d else np.array([vx, vy], dtype=float)
+
+    u_unit, norm_u = safe_unit(u)
+    v_unit, norm_v = safe_unit(v)
+    u_plus_v = u + v
+    u_minus_v = u - v
+    ku = k_val * u
+    dot_uv = float(np.dot(u, v))
+    dist_uv = float(np.linalg.norm(u - v))
+
+    if norm_u > 1e-12 and norm_v > 1e-12:
+        cos_theta = float(np.clip(dot_uv / (norm_u * norm_v), -1.0, 1.0))
+        theta_rad = float(np.arccos(cos_theta))
+        theta_deg = float(np.degrees(theta_rad))
     else:
-        u = np.array(st.session_state.q_vals, dtype=float)
-        u_unit = u / np.linalg.norm(u)
-        A = filtered_df[FEATURE_COLS].to_numpy(dtype=float)
-        A_unit = A / np.linalg.norm(A, axis=1, keepdims=True)
-        scores = A_unit @ u_unit
-        angles = np.degrees(np.arccos(np.clip(scores, -1.0, 1.0)))
+        cos_theta, theta_rad, theta_deg = 0.0, 0.0, 0.0
 
-        filtered_df["Cosine_Score"] = np.round(scores, 4)
-        filtered_df["Angle_Deg"] = np.round(angles, 2)
-        filtered_df["Match_%"] = np.round(scores * 100, 1)
-        ranked_df = filtered_df.sort_values(by="Match_%", ascending=False).reset_index(drop=True)
+    if norm_v > 1e-12:
+        proj_scalar = dot_uv / (norm_v ** 2)
+        proj_uv = proj_scalar * v
+    else:
+        proj_scalar = 0.0
+        proj_uv = np.zeros_like(v)
 
-        top = ranked_df.iloc[0]
-        st.markdown(f"""
-        <div class="winner-box">
-            <div class="match-chip">🏆 BEST MATCH #01 · {top['Match_%']}% COMPATIBILITY (θ = {top['Angle_Deg']}°)</div>
-            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-top:0.3rem;">
-                <h2 style="margin:0; font-size:1.75rem;">{top['Model']}</h2>
-                <span class="price-tag">Rp {top['Price_IDR_M']:.2f} Million</span>
-            </div>
-            <p style="margin:0.5rem 0 0 0; color:#475569; font-size:0.95rem;">
-                <b>Processor:</b> {top['Processor']}  •  <b>Graphics:</b> {top['GPU']}  •  <b>OS:</b> {top['OS']}
-            </p>
-            <div class="spec-grid">
-                <div class="spec-box">
-                    <div class="spec-lbl">MEMORY (RAM)</div>
-                    <div class="spec-txt">{top['RAM']}</div>
-                </div>
-                <div class="spec-box">
-                    <div class="spec-lbl">STORAGE CAPACITY</div>
-                    <div class="spec-txt">{top['Storage']}</div>
-                </div>
-                <div class="spec-box">
-                    <div class="spec-lbl">SCREEN SIZE & RESOLUTION</div>
-                    <div class="spec-txt">{top['Display']}</div>
-                </div>
-                <div class="spec-box">
-                    <div class="spec-lbl">DEVICE WEIGHT</div>
-                    <div class="spec-txt">{top['Weight_Kg']} kg</div>
-                </div>
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+    if is_3d:
+        cross_uv = np.cross(u, v)
+        area_para = float(np.linalg.norm(cross_uv))
+    else:
+        det_2d = float(u[0] * v[1] - u[1] * v[0])
+        area_para = abs(det_2d)
 
-        if len(ranked_df) > 1:
-            r_cols = st.columns(min(2, len(ranked_df) - 1))
-            for idx_r in range(min(2, len(ranked_df) - 1)):
-                item = ranked_df.iloc[idx_r + 1]
-                with r_cols[idx_r]:
-                    st.markdown(f"""
-                    <div class="soft-card">
-                        <div style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:700; color:#1D4ED8;">
-                            RUNNER-UP #0{idx_r+2} · {item['Match_%']}% MATCH (θ = {item['Angle_Deg']}°)
-                        </div>
-                        <h4 style="margin:0.25rem 0;">{item['Model']} — Rp {item['Price_IDR_M']:.2f}M</h4>
-                        <div style="font-size:0.85rem; color:#64748B; margin-bottom:0.6rem;">{item['Processor']} · {item['GPU']}</div>
-                        <div style="font-size:0.84rem; background:#F8FAFC; padding:0.6rem 0.75rem; border-radius:10px; border:1px solid #E2E8F0;">
-                            <b>RAM:</b> {item['RAM']}  |  <b>Storage:</b> {item['Storage']}<br>
-                            <b>Display:</b> {item['Display']}  |  <b>Weight:</b> {item['Weight_Kg']} kg
-                        </div>
-                    </div>
-                    """, unsafe_allow_html=True)
+    # Display layer toggles
+    st.markdown("**Display on Graph:**")
+    tg_cols = st.columns(5 if is_3d else 4)
+    show_add = tg_cols[0].checkbox("u + v (Parallelogram)", value=True)
+    show_sub = tg_cols[1].checkbox("u − v", value=False)
+    show_ku = tg_cols[2].checkbox("k · u", value=False)
+    show_proj = tg_cols[3].checkbox("projᵥ(u)", value=True)
+    show_cross = tg_cols[4].checkbox("u × v (Normal)", value=True) if is_3d else False
 
-        st.markdown("**📊 Full Ranked Catalog Within Your Budget:**")
-        display_df = ranked_df[[
-            "Model", "Price_IDR_M", "RAM", "Storage", "Display", "Weight_Kg", "OS", "Match_%", "Angle_Deg"
-        ]].rename(columns={
-            "Price_IDR_M": "Price (Million IDR)",
-            "Weight_Kg": "Weight (kg)",
-            "Match_%": "Match (%)",
-            "Angle_Deg": "Angle θ (°)"
-        })
-        st.dataframe(display_df, use_container_width=True)
+    # Plot + Key Metrics Side by Side
+    plot_col, calc_col = st.columns([1.35, 1.05])
 
-    with st.expander("➕ Add a New Laptop Candidate to the Matrix"):
-        with st.form("add_laptop_form", clear_on_submit=True):
-            c1, c2, c3 = st.columns(3)
-            with c1:
-                m_nama = st.text_input("Laptop Model Name", placeholder="e.g., ASUS TUF Gaming A15")
-                m_harga = st.number_input("Price (Million IDR)", 3.0, 80.0, 14.5, 0.1)
-                m_os = st.selectbox("Operating System", ["Windows 11", "macOS"])
-            with c2:
-                m_cpu_txt = st.text_input("Processor", placeholder="e.g., AMD Ryzen 7 7735HS")
-                m_gpu_txt = st.text_input("Graphics (GPU)", placeholder="e.g., NVIDIA RTX 4050 6GB")
-                m_berat = st.number_input("Weight (kg)", 0.8, 4.0, 1.5, 0.05)
-            with c3:
-                m_ram = st.text_input("RAM Capacity", placeholder="e.g., 16 GB DDR5")
-                m_ssd = st.text_input("Storage", placeholder="e.g., 512 GB NVMe SSD")
-                m_layar = st.text_input("Screen Size & Resolution", placeholder='e.g., 15.6" FHD (1920 x 1080 px)')
+    with plot_col:
+        if not is_3d:
+            all_pts = [np.array([0.0, 0.0]), u, v]
+            if show_add:
+                all_pts.append(u_plus_v)
+            if show_sub:
+                all_pts.append(u_minus_v)
+            if show_ku:
+                all_pts.append(ku)
+            if show_proj:
+                all_pts.append(proj_uv)
+            max_abs = max(float(np.max(np.abs(np.vstack(all_pts)))), 3.0) * 1.28
 
-            st.write("**Dimension Scores (1 – 10) for Linear Algebra Computation:**")
-            s_cols = st.columns(4)
-            s_vals = []
-            for idx_s, label_s in enumerate(["CPU", "Graphics", "Display", "Portability", "Battery", "Memory", "Build", "Value"]):
-                with s_cols[idx_s % 4]:
-                    s_vals.append(st.number_input(label_s, 1.0, 10.0, 7.5, 0.5, key=f"new_s_{idx_s}"))
+            fig = go.Figure()
+            if show_add:
+                fig.add_trace(go.Scatter(
+                    x=[u[0], u_plus_v[0], v[0]],
+                    y=[u[1], u_plus_v[1], v[1]],
+                    mode="lines", showlegend=False,
+                    line=dict(color="#94A3B8", width=1.6, dash="dot")
+                ))
+            if show_proj and norm_v > 1e-12:
+                fig.add_trace(go.Scatter(
+                    x=[u[0], proj_uv[0]], y=[u[1], proj_uv[1]],
+                    mode="lines", showlegend=False,
+                    line=dict(color="#D97706", width=1.6, dash="dash")
+                ))
 
-            if st.form_submit_button("Add Laptop to Matrix"):
-                if m_nama.strip():
-                    new_row = pd.DataFrame([{
-                        "Model": m_nama.strip(), "OS": m_os, "Price_IDR_M": m_harga,
-                        "Processor": m_cpu_txt or "Standard Processor", "GPU": m_gpu_txt or "Integrated Graphics",
-                        "RAM": m_ram or "16 GB RAM", "Storage": m_ssd or "512 GB SSD",
-                        "Display": m_layar or '14.0" FHD (1920 x 1080 px)', "Weight_Kg": m_berat,
-                        "CPU": s_vals[0], "Graphics": s_vals[1], "Display_Score": s_vals[2], "Portability": s_vals[3],
-                        "Battery": s_vals[4], "Memory": s_vals[5], "Build": s_vals[6], "Value": s_vals[7]
-                    }])
-                    st.session_state.laptop_df = pd.concat([st.session_state.laptop_df, new_row], ignore_index=True)
-                    st.success(f"**{m_nama}** has been added to the catalog matrix!")
-                    st.rerun()
-                else:
-                    st.error("Laptop model name is required.")
+            add_2d_vector(fig, 0, 0, u[0], u[1], "u", "#1D4ED8", width=3.5)
+            add_2d_vector(fig, 0, 0, v[0], v[1], "v", "#0D9488", width=3.5)
+            if show_add:
+                add_2d_vector(fig, 0, 0, u_plus_v[0], u_plus_v[1], "u + v", "#4F46E5", width=3)
+            if show_sub:
+                add_2d_vector(fig, 0, 0, u_minus_v[0], u_minus_v[1], "u − v", "#E11D48", dash="dash", width=2.5)
+            if show_ku:
+                add_2d_vector(fig, 0, 0, ku[0], ku[1], f"{fmt(k_val, 1)}u", "#0284C7", dash="dashdot", width=2.5)
+            if show_proj and norm_v > 1e-12:
+                add_2d_vector(fig, 0, 0, proj_uv[0], proj_uv[1], "projᵥ(u)", "#D97706", width=3)
 
-# ==============================================================================
-# PAGE 3: 10 BIG IDEAS OF LINEAR ALGEBRA LABORATORY
-# ==============================================================================
-elif st.session_state.active_page == "mathlab":
-    st.markdown("""
-    <div class="hero-box">
-        <div class="hero-pill">MENU 03 // MATHEMATICAL ENGINE</div>
-        <h1 class="hero-title">10 Big Ideas of Linear Algebra Lab</h1>
-        <p class="hero-desc">Live mathematical verification computed directly from your preference vector (u ∈ R⁸) and the laptop specification matrix (A).</p>
-    </div>
-    """, unsafe_allow_html=True)
+            fig.update_layout(
+                title="2D Vector Space Plot (ℝ²)",
+                paper_bgcolor="#FFFFFF", plot_bgcolor="#F8FAFC",
+                font=dict(family="Inter", color="#0F172A"),
+                xaxis=dict(range=[-max_abs, max_abs], zeroline=True, zerolinecolor="#64748B", zerolinewidth=1.5, gridcolor="#E2E8F0", title="X"),
+                yaxis=dict(range=[-max_abs, max_abs], zeroline=True, zerolinecolor="#64748B", zerolinewidth=1.5, gridcolor="#E2E8F0", title="Y", scaleanchor="x", scaleratio=1),
+                height=470, margin=dict(l=20, r=20, t=48, b=20),
+                legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1)
+            )
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            all_pts = [np.array([0.0, 0.0, 0.0]), u, v]
+            if show_add:
+                all_pts.append(u_plus_v)
+            if show_sub:
+                all_pts.append(u_minus_v)
+            if show_ku:
+                all_pts.append(ku)
+            if show_proj:
+                all_pts.append(proj_uv)
+            if show_cross:
+                all_pts.append(cross_uv)
+            max_abs = max(float(np.max(np.abs(np.vstack(all_pts)))), 3.0) * 1.2
 
-    u = np.array(st.session_state.q_vals, dtype=float)
-    u_norm = np.linalg.norm(u)
-    u_unit = u / u_norm
-
-    A = df[FEATURE_COLS].to_numpy(dtype=float)
-    A_unit = A / np.linalg.norm(A, axis=1, keepdims=True)
-    scores = A_unit @ u_unit
-
-    tab_a, tab_b, tab_c = st.tabs([
-        "01–03 · Vectors, Dot Product & Span",
-        "04–09 · Matrices, Det, Elimination, Inverse & Rank",
-        "10 · Eigenvalues & Eigenvectors (PCA)"
-    ])
-
-    with tab_a:
-        st.subheader("1. Vectors & 2. Dot Product")
-        pilih_lpt = st.selectbox("Select a laptop to inspect its vector angle against your user vector:", df["Model"])
-        row_v = df[df["Model"] == pilih_lpt].iloc[0]
-        v = row_v[FEATURE_COLS].to_numpy(dtype=float)
-        v_norm = np.linalg.norm(v)
-        dot_uv = float(np.dot(u, v))
-        cos_t = dot_uv / (u_norm * v_norm)
-        theta = np.degrees(np.arccos(np.clip(cos_t, -1.0, 1.0)))
-
-        c_left, c_right = st.columns([1, 1.2])
-        with c_left:
-            st.latex(rf"\mathbf{{u}} = {np.round(u, 1).tolist()} \quad (\|\mathbf{{u}}\| = {u_norm:.3f})")
-            st.latex(rf"\mathbf{{v}} = {np.round(v, 1).tolist()} \quad (\|\mathbf{{v}}\| = {v_norm:.3f})")
-            st.latex(rf"\mathbf{{u}} \cdot \mathbf{{v}} = \sum_{{i=1}}^{{8}} u_i v_i = {dot_uv:.2f}")
-            st.latex(rf"\cos\theta = \frac{{\mathbf{{u}} \cdot \mathbf{{v}}}}{{\|\mathbf{{u}}\|\|\mathbf{{v}}\|}} = {cos_t:.4f} \implies \theta = {theta:.2f}^\circ")
-            st.markdown(f"""
-            <div class="soft-card">
-                <b>Selected Hardware Specs:</b><br>
-                RAM: {row_v['RAM']} • Storage: {row_v['Storage']}<br>
-                Display: {row_v['Display']}
-            </div>
-            """, unsafe_allow_html=True)
-
-        with c_right:
             fig3d = go.Figure()
-            fig3d.add_trace(go.Scatter3d(
-                x=[0, u[0]], y=[0, u[1]], z=[0, u[3]],
-                mode="lines+markers+text", name="User Vector (u)",
-                text=["", "User (u)"], line=dict(color="#0D9488", width=8),
-                marker=dict(size=5, color="#0D9488")
-            ))
-            fig3d.add_trace(go.Scatter3d(
-                x=[0, v[0]], y=[0, v[1]], z=[0, v[3]],
-                mode="lines+markers+text", name=pilih_lpt,
-                text=["", pilih_lpt], line=dict(color="#2563EB", width=8),
-                marker=dict(size=5, color="#2563EB")
-            ))
+            if show_add or show_cross:
+                fig3d.add_trace(go.Mesh3d(
+                    x=[0.0, u[0], u_plus_v[0], v[0]],
+                    y=[0.0, u[1], u_plus_v[1], v[1]],
+                    z=[0.0, u[2], u_plus_v[2], v[2]],
+                    i=[0, 0], j=[1, 2], k=[2, 3],
+                    opacity=0.20, color="#3B82F6", name="Span Area"
+                ))
+
+            add_3d_vector(fig3d, [0, 0, 0], u, "u", "#1D4ED8", width=7)
+            add_3d_vector(fig3d, [0, 0, 0], v, "v", "#0D9488", width=7)
+            if show_add:
+                add_3d_vector(fig3d, [0, 0, 0], u_plus_v, "u + v", "#4F46E5", width=6)
+            if show_sub:
+                add_3d_vector(fig3d, [0, 0, 0], u_minus_v, "u − v", "#E11D48", dash="dash", width=5)
+            if show_ku:
+                add_3d_vector(fig3d, [0, 0, 0], ku, f"{fmt(k_val, 1)}u", "#0284C7", dash="dash", width=5)
+            if show_proj and norm_v > 1e-12:
+                fig3d.add_trace(go.Scatter3d(
+                    x=[u[0], proj_uv[0]], y=[u[1], proj_uv[1]], z=[u[2], proj_uv[2]],
+                    mode="lines", showlegend=False,
+                    line=dict(color="#D97706", width=3, dash="dash")
+                ))
+                add_3d_vector(fig3d, [0, 0, 0], proj_uv, "projᵥ(u)", "#D97706", width=5)
+            if show_cross:
+                add_3d_vector(fig3d, [0, 0, 0], cross_uv, "u × v", "#7C3AED", width=6)
+
             fig3d.update_layout(
-                title="3D Vector Projection (CPU, Graphics, Portability)",
+                title="3D Vector Space Plot (ℝ³)",
                 paper_bgcolor="#FFFFFF",
                 font=dict(family="Inter", color="#0F172A"),
                 scene=dict(
                     bgcolor="#F8FAFC",
-                    xaxis_title="CPU", yaxis_title="Graphics", zaxis_title="Portability",
-                    xaxis=dict(range=[0, 10]), yaxis=dict(range=[0, 10]), zaxis=dict(range=[0, 10])
+                    xaxis=dict(range=[-max_abs, max_abs], title="X", gridcolor="#CBD5E1"),
+                    yaxis=dict(range=[-max_abs, max_abs], title="Y", gridcolor="#CBD5E1"),
+                    zaxis=dict(range=[-max_abs, max_abs], title="Z", gridcolor="#CBD5E1"),
+                    aspectmode="cube"
                 ),
-                margin=dict(l=0, r=0, b=0, t=40), height=390
+                height=490, margin=dict(l=0, r=0, t=42, b=0)
             )
             st.plotly_chart(fig3d, use_container_width=True)
 
-        st.markdown("---")
-        st.subheader("3. Span & Linear Independence")
-        st.write(r"Select **4 laptops** to form matrix $S \in \mathbb{R}^{8 \times 4}$ and test whether their specification profiles are linearly independent ($\text{rank}(S) = 4$).")
-        sel_4 = st.multiselect(
-            "Select exactly 4 laptops:",
-            df["Model"].tolist(),
-            default=df["Model"].tolist()[:4],
-            max_selections=4
-        )
-        if len(sel_4) == 4:
-            sub_s = df[df["Model"].isin(sel_4)]
-            S = sub_s[FEATURE_COLS].to_numpy(dtype=float).T
-            r_S = int(np.linalg.matrix_rank(S))
-            st.dataframe(pd.DataFrame(S, columns=sub_s["Model"].tolist(), index=FEATURE_COLS), use_container_width=True)
-            if r_S == 4:
-                st.success(rf"Linearly Independent! rank(S) = {r_S}. These 4 laptops form a valid 4-dimensional subspace basis in R⁸.")
-            else:
-                st.warning(rf"Linearly Dependent! rank(S) = {r_S} < 4. At least one profile is a linear combination of the others.")
+    with calc_col:
+        mc1, mc2 = st.columns(2)
+        mc1.metric("Dot Product (u · v)", fmt(dot_uv, 3))
+        mc2.metric("Angle (θ)", f"{fmt(theta_deg, 2)}°")
+        mc3, mc4 = st.columns(2)
+        mc3.metric("‖u‖ & ‖v‖", f"{fmt(norm_u, 2)} | {fmt(norm_v, 2)}")
+        mc4.metric("Parallelogram Area", fmt(area_para, 3))
+
+        if abs(dot_uv) < 1e-6 and norm_u > 1e-12 and norm_v > 1e-12:
+            st.success("Relationship: **Orthogonal (⊥)** — angle is 90°.")
+        elif abs(abs(cos_theta) - 1.0) < 1e-6 and norm_u > 1e-12 and norm_v > 1e-12:
+            st.info("Relationship: **Parallel / Collinear**.")
         else:
-            st.info("Please select 4 laptops above to evaluate Span & Linear Independence.")
+            st.info(f"Cosine Similarity: **cos(θ) = {fmt(cos_theta, 4)}** ({fmt(theta_rad, 3)} rad)")
 
-    with tab_b:
-        st.subheader("4. Matrices & 5. Matrix Multiplication")
-        st.write(rf"Row-normalized catalog matrix $\hat{{A}} \in \mathbb{{R}}^{{{len(df)} \times 8}}$ multiplied by unit preference vector $\hat{{\mathbf{{u}}}} \in \mathbb{{R}}^8$ yields the similarity score vector $\mathbf{{s}} = \hat{{A}}\hat{{\mathbf{{u}}}}$.")
-        mult_df = pd.DataFrame({
-            "Laptop Model": df["Model"],
-            "Cosine Score (Â û)": np.round(scores, 4),
-            "Match (%)": np.round(scores * 100, 1)
-        }).sort_values(by="Match (%)", ascending=False).reset_index(drop=True)
-        st.dataframe(mult_df, use_container_width=True)
-
-        st.markdown("---")
-        st.subheader("6. Determinant · 7. Systems Elimination · 8. Inverse · 9. Rank")
-        st.write(r"A square matrix $M \in \mathbb{R}^{4 \times 4}$ is constructed from the top 4 laptops across 4 core dimensions (`CPU, Graphics, Portability, Battery`) to solve $M\mathbf{x} = \mathbf{b}$.")
-
-        top4_idx = np.argsort(scores)[::-1][:4]
-        top4_names = df.iloc[top4_idx]["Model"].tolist()
-        M = df.iloc[top4_idx][["CPU", "Graphics", "Portability", "Battery"]].to_numpy(dtype=float).T
-        b_vec = np.array([u[0], u[1], u[3], u[4]], dtype=float)
-
-        det_M = float(np.linalg.det(M))
-        rank_M = int(np.linalg.matrix_rank(M))
-
-        m1, m2, m3 = st.columns(3)
-        m1.metric("6. Determinant det(M)", f"{det_M:.2f}")
-        m2.metric("9. Matrix Rank(M)", f"{rank_M} / 4")
-        m3.metric("8. Inverse Status (M⁻¹)", "Invertible (det ≠ 0)" if not np.isclose(det_M, 0) else "Singular")
-
-        c_mat, c_inv = st.columns(2)
-        with c_mat:
-            st.write("**Coefficient Matrix 4×4 (M):**")
-            st.dataframe(pd.DataFrame(M, columns=top4_names, index=["CPU", "Graphics", "Portability", "Battery"]))
-
-        if not np.isclose(det_M, 0):
-            M_inv = np.linalg.inv(M)
-            x_sol = np.linalg.solve(M, b_vec)
-
-            with c_inv:
-                st.write("**8. Inverse Matrix (M⁻¹):**")
-                st.dataframe(pd.DataFrame(np.round(M_inv, 4), index=top4_names, columns=["CPU", "Graphics", "Portability", "Battery"]))
-
-            st.write(r"**7. Linear System Solution ($M\mathbf{x} = \mathbf{b} \implies \mathbf{x} = M^{-1}\mathbf{b}$):**")
-            sol_df = pd.DataFrame({
-                "Top Candidate Laptop": top4_names,
-                "Linear Combination Weight (xᵢ)": np.round(x_sol, 4)
-            })
-            st.dataframe(sol_df, use_container_width=True)
+        vec_str = lambda arr: "(" + ", ".join(fmt(x, 2) for x in arr) + ")"
+        st.latex(rf"\mathbf{{u}} = {vec_str(u)}, \quad \mathbf{{v}} = {vec_str(v)}")
+        st.latex(rf"\mathbf{{u}} + \mathbf{{v}} = {vec_str(u_plus_v)}")
+        st.latex(rf"\mathbf{{u}} - \mathbf{{v}} = {vec_str(u_minus_v)} \quad (\|\mathbf{{u}}-\mathbf{{v}}\| = {fmt(dist_uv, 3)})")
+        st.latex(rf"{fmt(k_val, 2)}\mathbf{{u}} = {vec_str(ku)}")
+        st.latex(rf"\hat{{\mathbf{{u}}}} = {vec_str(u_unit)}")
+        st.latex(rf"\text{{proj}}_{{\mathbf{{v}}}}\mathbf{{u}} = {vec_str(proj_uv)}")
+        if is_3d:
+            st.latex(rf"\mathbf{{u}} \times \mathbf{{v}} = {vec_str(cross_uv)}")
         else:
-            st.warning("Matrix determinant is zero (singular), so a unique inverse M⁻¹ does not exist.")
+            st.latex(rf"\det([\mathbf{{u}}\ \mathbf{{v}}]) = {fmt(det_2d, 2)}")
 
-    with tab_c:
-        st.subheader(r"10. Eigenvalues & Eigenvectors ($C\mathbf{v} = \lambda\mathbf{v}$)")
-        st.write(r"Spectral decomposition of the $8 \times 8$ covariance matrix $C$ extracts the principal axes of hardware variation across the laptop market (PCA).")
+    # Structured Summary Table
+    st.markdown("---")
+    st.subheader("Complete Vector Operations Summary")
+    rows = [
+        {"Operation": "Vector u", "Formula": "Input vector", "Result": f"({', '.join(fmt(x, 3) for x in u)})"},
+        {"Operation": "Vector v", "Formula": "Input vector", "Result": f"({', '.join(fmt(x, 3) for x in v)})"},
+        {"Operation": "Addition", "Formula": "u + v", "Result": f"({', '.join(fmt(x, 3) for x in u_plus_v)})"},
+        {"Operation": "Subtraction", "Formula": "u − v", "Result": f"({', '.join(fmt(x, 3) for x in u_minus_v)})"},
+        {"Operation": "Scalar Multiplication", "Formula": f"{fmt(k_val, 2)} · u", "Result": f"({', '.join(fmt(x, 3) for x in ku)})"},
+        {"Operation": "Magnitude (Norm)", "Formula": "‖u‖, ‖v‖", "Result": f"‖u‖ = {fmt(norm_u, 4)},  ‖v‖ = {fmt(norm_v, 4)}"},
+        {"Operation": "Unit Vectors", "Formula": "u / ‖u‖,  v / ‖v‖", "Result": f"û = ({', '.join(fmt(x, 3) for x in u_unit)}),  v̂ = ({', '.join(fmt(x, 3) for x in v_unit)})"},
+        {"Operation": "Dot Product", "Formula": "u · v", "Result": fmt(dot_uv, 4)},
+        {"Operation": "Angle Between Vectors", "Formula": "arccos((u·v) / (‖u‖‖v‖))", "Result": f"{fmt(theta_deg, 2)}°  ({fmt(theta_rad, 4)} rad)"},
+        {"Operation": "Projection of u onto v", "Formula": "((u·v)/(v·v)) · v", "Result": f"({', '.join(fmt(x, 3) for x in proj_uv)})"},
+        {"Operation": "Euclidean Distance", "Formula": "‖u − v‖", "Result": fmt(dist_uv, 4)}
+    ]
+    if is_3d:
+        rows.append({"Operation": "Cross Product", "Formula": "u × v", "Result": f"({', '.join(fmt(x, 3) for x in cross_uv)})"})
+        rows.append({"Operation": "Parallelogram Area", "Formula": "‖u × v‖", "Result": fmt(area_para, 4)})
+    else:
+        rows.append({"Operation": "2D Determinant / Area", "Formula": "|uₓvᵧ − uᵧvₓ|", "Result": f"det = {fmt(det_2d, 4)},  Area = {fmt(area_para, 4)}"})
 
-        A_centered = A - np.mean(A, axis=0)
-        cov_matrix = np.cov(A_centered, rowvar=False)
-        eigvals, eigvecs = np.linalg.eigh(cov_matrix)
-
-        order = np.argsort(eigvals)[::-1]
-        eigvals = eigvals[order]
-        eigvecs = eigvecs[:, order]
-        var_ratio = (eigvals / np.sum(eigvals)) * 100
-
-        e_col1, e_col2 = st.columns([1, 1.3])
-        with e_col1:
-            eig_table = pd.DataFrame({
-                "Component": [f"λ{i+1}" for i in range(8)],
-                "Eigenvalue (λ)": np.round(eigvals, 3),
-                "Explained Variance (%)": np.round(var_ratio, 1)
-            })
-            st.write("**Eigenvalue Spectrum:**")
-            st.dataframe(eig_table, use_container_width=True)
-
-            st.write("**Dominant Eigenvector v₁ (PC1):**")
-            v1_df = pd.DataFrame({
-                "Dimension": FEATURE_COLS,
-                "Weight v₁": np.round(eigvecs[:, 0], 4)
-            })
-            st.dataframe(v1_df, use_container_width=True)
-
-        with e_col2:
-            proj_laptops = A_centered @ eigvecs[:, :2]
-            proj_user = (u - np.mean(A, axis=0)) @ eigvecs[:, :2]
-
-            fig_pca = go.Figure()
-            fig_pca.add_trace(go.Scatter(
-                x=proj_laptops[:, 0], y=proj_laptops[:, 1],
-                mode="markers+text", text=df["Model"],
-                textposition="top center", name="Laptop Catalog",
-                marker=dict(size=10, color="#2563EB", line=dict(width=1.5, color="#FFFFFF"))
-            ))
-            fig_pca.add_trace(go.Scatter(
-                x=[proj_user[0]], y=[proj_user[1]],
-                mode="markers+text", text=["User Target (u)"],
-                textposition="bottom center", name="User Target (u)",
-                marker=dict(size=15, color="#0D9488", symbol="star", line=dict(width=1.5, color="#FFFFFF"))
-            ))
-            fig_pca.update_layout(
-                title=f"Laptop Market Map on Eigenvector Plane (PC1: {var_ratio[0]:.1f}%, PC2: {var_ratio[1]:.1f}%)",
-                paper_bgcolor="#FFFFFF", plot_bgcolor="#F8FAFC",
-                font=dict(family="Inter", color="#0F172A"),
-                xaxis=dict(title="Eigenvector 1 (v₁)", gridcolor="#E2E8F0"),
-                yaxis=dict(title="Eigenvector 2 (v₂)", gridcolor="#E2E8F0"),
-                height=470
-            )
-            st.plotly_chart(fig_pca, use_container_width=True)
+    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
 # ==============================================================================
-# PAGE 4: 2D MATRIX IMAGE TRANSFORMATION STUDIO (UPGRADED INTERACTIVE LAB)
+# MENU 3: 2D IMAGE TRANSFORMATIONS (ROTATION, SCALING, REFLECTION, SHEARING, TRANSLATION)
 # ==============================================================================
 elif st.session_state.active_page == "transform":
     st.markdown("""
     <div class="hero-box">
-        <div class="hero-pill">MENU 04 // 2D LINEAR & AFFINE MATRIX STUDIO</div>
-        <h1 class="hero-title">2D Matrix Image Transformation Lab</h1>
-        <p class="hero-desc">Upload any photo, adjust the 5 fundamental 2D matrix operations (Translation, Scaling, Rotation, Shearing, Reflection), and inspect every 3×3 transformation matrix in real time.</p>
+        <div class="hero-pill">MENU 03 // 2D MATRIX IMAGE TRANSFORMATIONS</div>
+        <h1 class="hero-title">Image Transformation Studio</h1>
+        <p class="hero-desc">Upload any image and apply Rotation, Scaling, Reflection, Shearing, and Translation with live parameters, individual 3×3 matrices, composite matrix T, inverse T⁻¹, and basis vector visualization.</p>
     </div>
     """, unsafe_allow_html=True)
 
-    # Initialize session state defaults cleanly
-    tr_defaults = {
-        "tr_tx": 0, "tr_ty": 0,
-        "tr_sx": 1.0, "tr_sy": 1.0,
-        "tr_rot": 0,
-        "tr_shx": 0.0, "tr_shy": 0.0,
-        "tr_ref": "None (Identity Matrix)"
-    }
-    for k, v in tr_defaults.items():
-        if k not in st.session_state:
-            st.session_state[k] = v
-
-    def apply_tr_preset(tx_v, ty_v, sx_v, sy_v, rot_v, shx_v, shy_v, ref_v):
-        st.session_state["tr_tx"] = tx_v
-        st.session_state["tr_ty"] = ty_v
-        st.session_state["tr_sx"] = sx_v
-        st.session_state["tr_sy"] = sy_v
-        st.session_state["tr_rot"] = rot_v
-        st.session_state["tr_shx"] = shx_v
-        st.session_state["tr_shy"] = shy_v
-        st.session_state["tr_ref"] = ref_v
-        st.rerun()
-
-    # Top Upload + Quick Demo Presets
-    up_col, preset_col = st.columns([1.2, 2.2])
+    # Top upload & preset buttons
+    up_col, pre_col = st.columns([1.2, 2.2])
     with up_col:
         uploaded_img = st.file_uploader(
             "📤 Upload Photo (JPG, PNG, WEBP):",
             type=["jpg", "jpeg", "png", "webp"]
         )
-    with preset_col:
-        st.markdown("**⚡ One-Click Matrix Presets (For Quick Demo):**")
-        pr1, pr2, pr3 = st.columns(3)
-        if pr1.button("🔄 Reset Identity", use_container_width=True):
-            apply_tr_preset(0, 0, 1.0, 1.0, 0, 0.0, 0.0, "None (Identity Matrix)")
-        if pr2.button("🧭 Rotate 45°", use_container_width=True):
-            apply_tr_preset(0, 0, 0.85, 0.85, 45, 0.0, 0.0, "None (Identity Matrix)")
-        if pr3.button("🪞 Horizontal Mirror", use_container_width=True):
-            apply_tr_preset(0, 0, 1.0, 1.0, 0, 0.0, 0.0, "Horizontal Flip (Reflect across Y-axis)")
+    with pre_col:
+        st.markdown("**⚡ Quick Presets:**")
+        p1, p2, p3 = st.columns(3)
+        p1.button("🔄 Identity Reset", on_click=set_tr_preset, args=(0, 1.0, 1.0, REF_OPTIONS[0], 0.0, 0.0, 0, 0), use_container_width=True)
+        p2.button("🧭 Rotate 45°", on_click=set_tr_preset, args=(45, 0.85, 0.85, REF_OPTIONS[0], 0.0, 0.0, 0, 0), use_container_width=True)
+        p3.button("🪞 Mirror Y-axis", on_click=set_tr_preset, args=(0, 1.0, 1.0, REF_OPTIONS[1], 0.0, 0.0, 0, 0), use_container_width=True)
 
-        pr4, pr5, pr6 = st.columns(3)
-        if pr4.button("📐 Shear Slant", use_container_width=True):
-            apply_tr_preset(0, 0, 0.85, 0.85, 0, 0.35, 0.0, "None (Identity Matrix)")
-        if pr5.button("🔍 Zoom & Shift", use_container_width=True):
-            apply_tr_preset(45, -30, 1.30, 1.30, 0, 0.0, 0.0, "None (Identity Matrix)")
-        if pr6.button("🌀 5-Matrix Combo", use_container_width=True):
-            apply_tr_preset(25, -15, 0.80, 0.80, 25, 0.20, 0.0, "Horizontal Flip (Reflect across Y-axis)")
+        p4, p5, p6 = st.columns(3)
+        p4.button("📐 Shear Slant", on_click=set_tr_preset, args=(0, 0.85, 0.85, REF_OPTIONS[0], 0.40, 0.0, 0, 0), use_container_width=True)
+        p5.button("🔍 Scale & Shift", on_click=set_tr_preset, args=(0, 1.25, 1.25, REF_OPTIONS[0], 0.0, 0.0, 45, 30), use_container_width=True)
+        p6.button("🌀 Full 5-Op Combo", on_click=set_tr_preset, args=(25, 0.80, 0.80, REF_OPTIONS[1], 0.25, 0.0, 30, 20), use_container_width=True)
 
     if uploaded_img is not None:
         src_img = Image.open(uploaded_img).convert("RGB")
-        max_dim = 700
-        if max(src_img.size) > max_dim:
-            src_img.thumbnail((max_dim, max_dim))
+        if max(src_img.size) > 700:
+            src_img.thumbnail((700, 700))
     else:
         src_img = generate_sample_grid_image()
 
     w, h = src_img.size
-    cx, cy = w / 2.0, h / 2.0
+    cx, cy = (w - 1) / 2.0, (h - 1) / 2.0
+
+    # Read current parameters straight from session state so preview renders right at the top!
+    angle_deg = int(st.session_state.tr_rot)
+    sx = float(st.session_state.tr_sx)
+    sy = float(st.session_state.tr_sy)
+    ref_mode = st.session_state.tr_ref
+    shx = float(st.session_state.tr_shx)
+    shy = float(st.session_state.tr_shy)
+    tx = int(st.session_state.tr_tx)
+    ty = int(st.session_state.tr_ty)
+
+    def build_matrices(angle_d, s_x, s_y, r_mode, sh_x, sh_y, t_x, t_y):
+        rad = np.radians(angle_d)
+        c_a, s_a = float(np.cos(rad)), float(np.sin(rad))
+        r_x, r_y = 1.0, 1.0
+        if "Horizontal" in r_mode:
+            r_x = -1.0
+        elif "Vertical" in r_mode:
+            r_y = -1.0
+        elif "Both" in r_mode:
+            r_x, r_y = -1.0, -1.0
+
+        t_rot = np.array([[c_a, -s_a, 0.0], [s_a, c_a, 0.0], [0.0, 0.0, 1.0]])
+        t_scale = np.array([[s_x, 0.0, 0.0], [0.0, s_y, 0.0], [0.0, 0.0, 1.0]])
+        t_ref = np.array([[r_x, 0.0, 0.0], [0.0, r_y, 0.0], [0.0, 0.0, 1.0]])
+        t_shear = np.array([[1.0, sh_x, 0.0], [sh_y, 1.0, 0.0], [0.0, 0.0, 1.0]])
+        t_trans = np.array([[1.0, 0.0, float(t_x)], [0.0, 1.0, float(t_y)], [0.0, 0.0, 1.0]])
+        # Order (right-to-left): Reflection -> Scaling -> Shearing -> Rotation -> Translation
+        t_comp = t_trans @ t_rot @ t_shear @ t_scale @ t_ref
+        return t_rot, t_scale, t_ref, t_shear, t_trans, t_comp, c_a, s_a, r_x, r_y
+
+    # Parameter controls arranged clearly in 2 rows (3 + 2), matching requested order
+    # Preview placed directly above via container so Before & After are always visible on top!
+    preview_placeholder = st.container()
 
     st.markdown("---")
-    st.subheader("01 · Configure the 5 Matrix Operations & View Individual 3×3 Matrices")
+    st.subheader("01 · Parameters & Individual 3×3 Transformation Matrices")
 
-    # Row 1: 3 Cards (Translation, Scaling, Rotation)
-    row1_c1, row1_c2, row1_c3 = st.columns(3)
-
-    with row1_c1:
-        st.markdown("""
-        <div class="op-card-header" style="border-left: 4px solid #2563EB;">
-            <span class="op-badge" style="background:#DBEAFE; color:#1D4ED8;">01 · TRANSLATION</span>
-            <div class="op-title">Position Shift (tₓ, tᵧ)</div>
-            <div class="op-sub">Adds offset vector to pixel coordinates</div>
-        </div>
-        """, unsafe_allow_html=True)
-        tx = st.slider("Shift X (tₓ pixels)", -200, 200, step=5, key="tr_tx")
-        ty = st.slider("Shift Y (tᵧ pixels)", -200, 200, step=5, key="tr_ty")
-        st.latex(rf"T_{{\text{{trans}}}} = \begin{{bmatrix}} 1 & 0 & {tx} \\ 0 & 1 & {ty} \\ 0 & 0 & 1 \end{{bmatrix}}")
-
-    with row1_c2:
-        st.markdown("""
-        <div class="op-card-header" style="border-left: 4px solid #0D9488;">
-            <span class="op-badge" style="background:#CCFBF1; color:#0F766E;">02 · SCALING</span>
-            <div class="op-title">Resize Factors (sₓ, sᵧ)</div>
-            <div class="op-sub">Stretches or shrinks axes proportionally</div>
-        </div>
-        """, unsafe_allow_html=True)
-        sx = st.slider("Scale X (sₓ)", 0.2, 2.5, step=0.05, key="tr_sx")
-        sy = st.slider("Scale Y (sᵧ)", 0.2, 2.5, step=0.05, key="tr_sy")
-        st.latex(rf"T_{{\text{{scale}}}} = \begin{{bmatrix}} {sx:.2f} & 0 & 0 \\ 0 & {sy:.2f} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
-
-    with row1_c3:
+    r1c1, r1c2, r1c3 = st.columns(3)
+    with r1c1:
         st.markdown("""
         <div class="op-card-header" style="border-left: 4px solid #4F46E5;">
-            <span class="op-badge" style="background:#E0E7FF; color:#4338CA;">03 · ROTATION</span>
-            <div class="op-title">Angle Rotation (θ°)</div>
-            <div class="op-sub">Rotates image around center via cos θ & sin θ</div>
+            <span class="op-badge" style="background:#E0E7FF; color:#4338CA;">1 · ROTATION</span>
+            <div class="op-title">Rotation Angle (θ)</div>
+            <div class="op-sub">Counter-clockwise around center (+θ)</div>
         </div>
         """, unsafe_allow_html=True)
-        angle_deg = st.slider("Rotation Angle θ (°)", -180, 180, step=5, key="tr_rot")
-        theta_rad = np.radians(angle_deg)
-        cos_a = float(np.cos(theta_rad))
-        sin_a = float(np.sin(theta_rad))
-        neg_sin_a = -sin_a if not np.isclose(sin_a, 0.0) else 0.0
-        st.latex(rf"T_{{\text{{rot}}}} = \begin{{bmatrix}} {cos_a:.3f} & {neg_sin_a:.3f} & 0 \\ {sin_a:.3f} & {cos_a:.3f} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
+        angle_deg = st.slider("Angle θ (°)", min_value=-180, max_value=180, step=5, key="tr_rot")
+        rot_box = st.empty()
 
-    # Row 2: 2 Cards (Shearing, Reflection)
-    row2_c1, row2_c2 = st.columns(2)
-
-    with row2_c1:
+    with r1c2:
         st.markdown("""
-        <div class="op-card-header" style="border-left: 4px solid #0284C7;">
-            <span class="op-badge" style="background:#E0F2FE; color:#0369A1;">04 · SHEARING</span>
-            <div class="op-title">Slant Distortion (shₓ, shᵧ)</div>
-            <div class="op-sub">Tilts horizontal and vertical edges linearly</div>
+        <div class="op-card-header" style="border-left: 4px solid #0D9488;">
+            <span class="op-badge" style="background:#CCFBF1; color:#0F766E;">2 · SCALING</span>
+            <div class="op-title">Scale Factors (sₓ, sᵧ)</div>
+            <div class="op-sub">Set 0 to inspect a singular matrix (det = 0)</div>
         </div>
         """, unsafe_allow_html=True)
-        sh_s1, sh_s2 = st.columns(2)
-        with sh_s1:
-            shx = st.slider("Horizontal Shear (shₓ)", -1.0, 1.0, step=0.05, key="tr_shx")
-        with sh_s2:
-            shy = st.slider("Vertical Shear (shᵧ)", -1.0, 1.0, step=0.05, key="tr_shy")
-        st.latex(rf"T_{{\text{{shear}}}} = \begin{{bmatrix}} 1 & {shx:.2f} & 0 \\ {shy:.2f} & 1 & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
+        sx = st.slider("Scale X (sₓ)", min_value=0.0, max_value=2.5, step=0.05, key="tr_sx")
+        sy = st.slider("Scale Y (sᵧ)", min_value=0.0, max_value=2.5, step=0.05, key="tr_sy")
+        scale_box = st.empty()
 
-    with row2_c2:
+    with r1c3:
         st.markdown("""
         <div class="op-card-header" style="border-left: 4px solid #7C3AED;">
-            <span class="op-badge" style="background:#EDE9FE; color:#6D28D9;">05 · REFLECTION</span>
+            <span class="op-badge" style="background:#EDE9FE; color:#6D28D9;">3 · REFLECTION</span>
             <div class="op-title">Axis Mirroring (rₓ, rᵧ)</div>
-            <div class="op-sub">Flips image orientation using negative diagonal entries</div>
+            <div class="op-sub">Flips orientation (det = −1 for single flip)</div>
         </div>
         """, unsafe_allow_html=True)
-        ref_mode = st.selectbox(
-            "Reflection Axis:",
-            [
-                "None (Identity Matrix)",
-                "Horizontal Flip (Reflect across Y-axis)",
-                "Vertical Flip (Reflect across X-axis)",
-                "Both Axes (Reflect through Origin)"
-            ],
-            key="tr_ref"
-        )
-        rx, ry = 1.0, 1.0
-        if "Horizontal" in ref_mode:
-            rx = -1.0
-        elif "Vertical" in ref_mode:
-            ry = -1.0
-        elif "Both" in ref_mode:
-            rx, ry = -1.0, -1.0
-        st.latex(rf"T_{{\text{{ref}}}} = \begin{{bmatrix}} {int(rx)} & 0 & 0 \\ 0 & {int(ry)} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
+        ref_mode = st.selectbox("Reflection Axis:", options=REF_OPTIONS, key="tr_ref")
+        ref_box = st.empty()
 
-    # Assemble 3x3 Homogeneous Matrices
-    T_ref = np.array([[rx, 0.0, 0.0], [0.0, ry, 0.0], [0.0, 0.0, 1.0]])
-    T_scale = np.array([[sx, 0.0, 0.0], [0.0, sy, 0.0], [0.0, 0.0, 1.0]])
-    T_shear = np.array([[1.0, shx, 0.0], [shy, 1.0, 0.0], [0.0, 0.0, 1.0]])
-    T_rot = np.array([[cos_a, -sin_a, 0.0], [sin_a, cos_a, 0.0], [0.0, 0.0, 1.0]])
-    T_trans = np.array([[1.0, 0.0, float(tx)], [0.0, 1.0, float(ty)], [0.0, 0.0, 1.0]])
+    r2c1, r2c2 = st.columns(2)
+    with r2c1:
+        st.markdown("""
+        <div class="op-card-header" style="border-left: 4px solid #0284C7;">
+            <span class="op-badge" style="background:#E0F2FE; color:#0369A1;">4 · SHEARING</span>
+            <div class="op-title">Shear Factors (shₓ, shᵧ)</div>
+            <div class="op-sub">Slants edges linearly along X and Y axes</div>
+        </div>
+        """, unsafe_allow_html=True)
+        sh_a, sh_b = st.columns(2)
+        shx = sh_a.slider("Horizontal Shear (shₓ)", min_value=-1.2, max_value=1.2, step=0.05, key="tr_shx")
+        shy = sh_b.slider("Vertical Shear (shᵧ)", min_value=-1.2, max_value=1.2, step=0.05, key="tr_shy")
+        shear_box = st.empty()
 
-    # Composite Matrix: T = T_trans @ T_rot @ T_shear @ T_scale @ T_ref
-    T_center = T_trans @ T_rot @ T_shear @ T_scale @ T_ref
+    with r2c2:
+        st.markdown("""
+        <div class="op-card-header" style="border-left: 4px solid #2563EB;">
+            <span class="op-badge" style="background:#DBEAFE; color:#1D4ED8;">5 · TRANSLATION</span>
+            <div class="op-title">Shift Vector (tₓ, tᵧ)</div>
+            <div class="op-sub">Right (+tₓ), Up (+tᵧ) in Cartesian pixels</div>
+        </div>
+        """, unsafe_allow_html=True)
+        tr_a, tr_b = st.columns(2)
+        tx = tr_a.slider("Shift X (tₓ px)", min_value=-200, max_value=200, step=5, key="tr_tx")
+        ty = tr_b.slider("Shift Y (tᵧ px)", min_value=-200, max_value=200, step=5, key="tr_ty")
+        trans_box = st.empty()
+
+    # Build final matrices using active widget values
+    T_rot, T_scale, T_ref, T_shear, T_trans, T_center, cos_a, sin_a, rx, ry = build_matrices(
+        angle_deg, sx, sy, ref_mode, shx, shy, tx, ty
+    )
     det_T = float(np.linalg.det(T_center[:2, :2]))
 
-    # Pixel-space mapping around image center (cx, cy)
-    C_to_origin = np.array([[1.0, 0.0, -cx], [0.0, 1.0, -cy], [0.0, 0.0, 1.0]])
-    C_from_origin = np.array([[1.0, 0.0, cx], [0.0, 1.0, cy], [0.0, 0.0, 1.0]])
-    M_pixel = C_from_origin @ T_center @ C_to_origin
+    # Render individual 3×3 matrices directly inside each card
+    rot_box.latex(rf"T_{{\text{{rot}}}} = \begin{{bmatrix}} {fmt(cos_a, 3)} & {fmt(-sin_a, 3)} & 0 \\ {fmt(sin_a, 3)} & {fmt(cos_a, 3)} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
+    scale_box.latex(rf"T_{{\text{{scale}}}} = \begin{{bmatrix}} {fmt(sx, 2)} & 0 & 0 \\ 0 & {fmt(sy, 2)} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
+    ref_box.latex(rf"T_{{\text{{ref}}}} = \begin{{bmatrix}} {int(rx)} & 0 & 0 \\ 0 & {int(ry)} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
+    shear_box.latex(rf"T_{{\text{{shear}}}} = \begin{{bmatrix}} 1 & {fmt(shx, 2)} & 0 \\ {fmt(shy, 2)} & 1 & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
+    trans_box.latex(rf"T_{{\text{{trans}}}} = \begin{{bmatrix}} 1 & 0 & {tx} \\ 0 & 1 & {ty} \\ 0 & 0 & 1 \end{{bmatrix}}")
 
-    # ==========================================================================
-    # SECTION 02: LIVE IMAGE PREVIEW + GEOMETRIC BASIS VECTOR GRID
-    # ==========================================================================
-    st.markdown("---")
-    st.subheader("02 · Live Image Preview & Geometric Basis Vector Effect")
+    # Coordinate conversion between screen pixels (Y down) and centered Cartesian plane (Y up)
+    C_to_cart = np.array([[1.0, 0.0, -cx], [0.0, -1.0, cy], [0.0, 0.0, 1.0]])
+    C_to_px = np.array([[1.0, 0.0, cx], [0.0, -1.0, cy], [0.0, 0.0, 1.0]])
+    M_pixel = C_to_px @ T_center @ C_to_cart
 
-    vis_c1, vis_c2, vis_c3 = st.columns([1.15, 1.15, 1.1])
+    # Render top Before / After / Basis Vector container
+    with preview_placeholder:
+        vis1, vis2, vis3 = st.columns([1.15, 1.15, 1.1])
+        with vis1:
+            st.markdown("**Original Image (Before)**")
+            st.image(src_img, use_container_width=True)
+            st.caption(f"Size: {w} × {h} px · Origin at center ({fmt(cx, 1)}, {fmt(cy, 1)})")
 
-    with vis_c1:
-        st.markdown("**🖼️ Original Image**")
-        st.image(src_img, use_container_width=True)
-        st.caption(f"Resolution: {w} × {h} px")
+        with vis2:
+            st.markdown("**Transformed Image (After)**")
+            if abs(det_T) < 1e-6:
+                st.error("Singular matrix detected (det = 0). Image collapses into a line/point and cannot be inverted.")
+            else:
+                M_inv = np.linalg.inv(M_pixel)
+                coeffs = tuple(float(v) for v in M_inv[:2, :].flatten())
+                out_img = src_img.transform(
+                    (w, h), Image.AFFINE, coeffs,
+                    resample=RESAMPLE_BICUBIC,
+                    fillcolor=(241, 245, 249)
+                )
+                st.image(out_img, use_container_width=True)
 
-    with vis_c2:
-        st.markdown("**✨ Transformed Image**")
-        if np.isclose(det_T, 0):
-            st.error("Singular matrix (det = 0). Increase scaling so the image stays invertible.")
-        else:
-            M_inv = np.linalg.inv(M_pixel)
-            coeffs = (M_inv[0, 0], M_inv[0, 1], M_inv[0, 2], M_inv[1, 0], M_inv[1, 1], M_inv[1, 2])
-            out_img = src_img.transform(
-                (w, h),
-                Image.AFFINE,
-                coeffs,
-                resample=Image.BICUBIC,
-                fillcolor=(241, 245, 249)
+                buf = io.BytesIO()
+                out_img.save(buf, format="PNG")
+                st.download_button(
+                    label="⬇️ Download Result (PNG)",
+                    data=buf.getvalue(),
+                    file_name="vectoria_transformed.png",
+                    mime="image/png",
+                    use_container_width=True
+                )
+
+        with vis3:
+            st.markdown("**Unit Square & Basis (î', ĵ')**")
+            L2 = T_center[:2, :2]
+            sq_orig = np.array([[0, 1, 1, 0, 0], [0, 0, 1, 1, 0]], dtype=float)
+            sq_trans = L2 @ sq_orig
+            e1_t = L2 @ np.array([1.0, 0.0])
+            e2_t = L2 @ np.array([0.0, 1.0])
+
+            fig_b = go.Figure()
+            fig_b.add_trace(go.Scatter(
+                x=sq_orig[0], y=sq_orig[1], mode="lines", name="Original",
+                line=dict(color="#94A3B8", width=2, dash="dash")
+            ))
+            fig_b.add_trace(go.Scatter(
+                x=sq_trans[0], y=sq_trans[1], mode="lines+markers",
+                fill="toself", fillcolor="rgba(37, 99, 235, 0.14)", name="Transformed",
+                line=dict(color="#2563EB", width=2.5),
+                marker=dict(size=5, color="#2563EB")
+            ))
+            add_2d_vector(fig_b, 0, 0, e1_t[0], e1_t[1], "î' (Col 1)", "#1D4ED8", width=3.5)
+            add_2d_vector(fig_b, 0, 0, e2_t[0], e2_t[1], "ĵ' (Col 2)", "#0D9488", width=3.5)
+
+            lim = max(float(np.max(np.abs(sq_trans))), 2.2) * 1.25
+            fig_b.update_layout(
+                paper_bgcolor="#FFFFFF", plot_bgcolor="#F8FAFC",
+                font=dict(family="Inter", size=11, color="#0F172A"),
+                xaxis=dict(range=[-lim, lim], zeroline=True, zerolinecolor="#94A3B8", gridcolor="#E2E8F0"),
+                yaxis=dict(range=[-lim, lim], zeroline=True, zerolinecolor="#94A3B8", gridcolor="#E2E8F0", scaleanchor="x", scaleratio=1),
+                margin=dict(l=8, r=8, t=8, b=8), height=280,
+                legend=dict(orientation="h", yanchor="bottom", y=-0.28, xanchor="center", x=0.5)
             )
-            st.image(out_img, use_container_width=True)
+            st.plotly_chart(fig_b, use_container_width=True)
 
-            buf = io.BytesIO()
-            out_img.save(buf, format="PNG")
-            st.download_button(
-                label="⬇️ Download Result (PNG)",
-                data=buf.getvalue(),
-                file_name="transformed_matrix_image.png",
-                mime="image/png",
-                use_container_width=True
-            )
-
-    with vis_c3:
-        st.markdown("**📐 Unit Square & Basis Vectors (î, ĵ)**")
-        L2 = T_center[:2, :2]
-        # Note: screen Y goes down, flip Y sign in Cartesian plot so rotation angle matches visual intuition
-        L_cart = np.array([[L2[0, 0], -L2[0, 1]], [-L2[1, 0], L2[1, 1]]])
-        sq_orig = np.array([[0, 1, 1, 0, 0], [0, 0, 1, 1, 0]], dtype=float)
-        sq_trans = L_cart @ sq_orig
-
-        e1_t = L_cart @ np.array([1.0, 0.0])
-        e2_t = L_cart @ np.array([0.0, 1.0])
-
-        fig_basis = go.Figure()
-        fig_basis.add_trace(go.Scatter(
-            x=sq_orig[0], y=sq_orig[1], mode="lines",
-            name="Original Unit Square",
-            line=dict(color="#94A3B8", width=2, dash="dash")
-        ))
-        fig_basis.add_trace(go.Scatter(
-            x=sq_trans[0], y=sq_trans[1], mode="lines+markers",
-            fill="toself", fillcolor="rgba(37, 99, 235, 0.14)",
-            name="Transformed Area",
-            line=dict(color="#2563EB", width=2.5),
-            marker=dict(size=5, color="#2563EB")
-        ))
-        fig_basis.add_trace(go.Scatter(
-            x=[0, e1_t[0]], y=[0, e1_t[1]], mode="lines+markers+text",
-            text=["", "î'"], textposition="top right",
-            name="Basis î' (Col 1)",
-            line=dict(color="#1D4ED8", width=4),
-            marker=dict(size=7, color="#1D4ED8")
-        ))
-        fig_basis.add_trace(go.Scatter(
-            x=[0, e2_t[0]], y=[0, e2_t[1]], mode="lines+markers+text",
-            text=["", "ĵ'"], textposition="top left",
-            name="Basis ĵ' (Col 2)",
-            line=dict(color="#0D9488", width=4),
-            marker=dict(size=7, color="#0D9488")
-        ))
-        fig_basis.update_layout(
-            paper_bgcolor="#FFFFFF", plot_bgcolor="#F8FAFC",
-            font=dict(family="Inter", size=11, color="#0F172A"),
-            xaxis=dict(range=[-2.6, 2.6], zeroline=True, zerolinecolor="#CBD5E1", gridcolor="#E2E8F0"),
-            yaxis=dict(range=[-2.6, 2.6], zeroline=True, zerolinecolor="#CBD5E1", gridcolor="#E2E8F0", scaleanchor="x", scaleratio=1),
-            margin=dict(l=10, r=10, t=10, b=10),
-            height=295,
-            showlegend=True,
-            legend=dict(orientation="h", yanchor="bottom", y=-0.32, xanchor="center", x=0.5)
-        )
-        st.plotly_chart(fig_basis, use_container_width=True)
-
-    # ==========================================================================
-    # SECTION 03: COMPLETE COMPOSITE MATRIX, INVERSE MATRIX & POINT CALCULATOR
-    # ==========================================================================
+    # Section 02: Composite Matrix, Inverse Matrix, Parameter Table & Coordinate Calculator
     st.markdown("---")
-    st.subheader("03 · Composite 3×3 Matrix, Determinant & Inverse Mapping")
+    st.subheader("02 · Composite Matrix (T), Inverse Matrix (T⁻¹) & Parameters Summary")
 
     st.markdown("""
-    <div class="matrix-box">
-        <div style="font-family:'JetBrains Mono',monospace; font-size:0.78rem; font-weight:700; color:#1D4ED8; margin-bottom:0.35rem;">
-            MATRIX MULTIPLICATION CHAIN (RIGHT-TO-LEFT ORDER)
-        </div>
-        <div style="font-size:0.9rem; color:#475569;">
-            All 5 operations are combined into a single 3×3 homogeneous transformation matrix:
-            <b>T = T<sub>trans</sub> · T<sub>rot</sub> · T<sub>shear</sub> · T<sub>scale</sub> · T<sub>ref</sub></b>
-        </div>
+    <div class="matrix-banner">
+        <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:700; color:#1D4ED8;">MULTIPLICATION ORDER (RIGHT → LEFT):</span>
+          
+        <b>T = T<sub>trans</sub> · T<sub>rot</sub> · T<sub>shear</sub> · T<sub>scale</sub> · T<sub>ref</sub></b>
+        <span style="color:#64748B; font-size:0.86rem;">  (Reflection → Scaling → Shearing → Rotation → Translation)</span>
     </div>
     """, unsafe_allow_html=True)
 
-    m_col1, m_col2 = st.columns([1.35, 1])
-
-    with m_col1:
-        st.markdown("**Composite Transformation Equation ($T$):**")
+    mc_left, mc_right = st.columns([1.3, 1.0])
+    with mc_left:
+        st.markdown("**Composite 3×3 Homogeneous Matrix Equation ($T$):**")
         st.latex(
             rf"\begin{{bmatrix}} x' \\ y' \\ 1 \end{{bmatrix}} = "
-            rf"\begin{{bmatrix}} {T_center[0,0]:.3f} & {T_center[0,1]:.3f} & {T_center[0,2]:.1f} \\ "
-            rf"{T_center[1,0]:.3f} & {T_center[1,1]:.3f} & {T_center[1,2]:.1f} \\ "
+            rf"\begin{{bmatrix}} {fmt(T_center[0,0], 3)} & {fmt(T_center[0,1], 3)} & {fmt(T_center[0,2], 1)} \\ "
+            rf"{fmt(T_center[1,0], 3)} & {fmt(T_center[1,1], 3)} & {fmt(T_center[1,2], 1)} \\ "
             rf"0 & 0 & 1 \end{{bmatrix}} "
             rf"\begin{{bmatrix}} x \\ y \\ 1 \end{{bmatrix}}"
         )
 
-        st.markdown("**Inverse Transformation Matrix ($T^{-1}$) for Backward Pixel Mapping:**")
-        if not np.isclose(det_T, 0):
-            T_center_inv = np.linalg.inv(T_center)
+        st.markdown("**Inverse Matrix ($T^{-1}$) — Used for Backward Pixel Mapping:**")
+        if abs(det_T) >= 1e-6:
+            T_inv = np.linalg.inv(T_center)
             st.latex(
-                rf"T^{{-1}} = \begin{{bmatrix}} {T_center_inv[0,0]:.3f} & {T_center_inv[0,1]:.3f} & {T_center_inv[0,2]:.1f} \\ "
-                rf"{T_center_inv[1,0]:.3f} & {T_center_inv[1,1]:.3f} & {T_center_inv[1,2]:.1f} \\ "
+                rf"T^{{-1}} = \begin{{bmatrix}} {fmt(T_inv[0,0], 3)} & {fmt(T_inv[0,1], 3)} & {fmt(T_inv[0,2], 1)} \\ "
+                rf"{fmt(T_inv[1,0], 3)} & {fmt(T_inv[1,1], 3)} & {fmt(T_inv[1,2], 1)} \\ "
                 rf"0 & 0 & 1 \end{{bmatrix}}"
             )
         else:
-            st.warning("Matrix is singular (det = 0), so T⁻¹ does not exist.")
+            st.warning("T⁻¹ does not exist because det(T₂ₓ₂) = 0.")
 
-    with m_col2:
-        st.metric("Determinant det(T₂ₓ₂) — Area Scale Factor", f"{det_T:.3f}")
-        if det_T > 0:
-            st.info(f"Orientation preserved (det > 0). Area scales by **{abs(det_T):.2f}×**.")
-        elif det_T < 0:
-            st.warning(f"Orientation flipped by reflection (det < 0). Area scales by **{abs(det_T):.2f}×**.")
+        st.markdown("**Active Parameters Table:**")
+        param_df = pd.DataFrame([
+            {"Transformation": "1. Rotation", "Parameters": f"θ = {angle_deg}°", "Matrix Entry": f"cos θ = {fmt(cos_a, 3)}, sin θ = {fmt(sin_a, 3)}"},
+            {"Transformation": "2. Scaling", "Parameters": f"sₓ = {fmt(sx, 2)}, sᵧ = {fmt(sy, 2)}", "Matrix Entry": f"diag({fmt(sx, 2)}, {fmt(sy, 2)}, 1)"},
+            {"Transformation": "3. Reflection", "Parameters": ref_mode, "Matrix Entry": f"diag({int(rx)}, {int(ry)}, 1)"},
+            {"Transformation": "4. Shearing", "Parameters": f"shₓ = {fmt(shx, 2)}, shᵧ = {fmt(shy, 2)}", "Matrix Entry": f"off-diag({fmt(shx, 2)}, {fmt(shy, 2)})"},
+            {"Transformation": "5. Translation", "Parameters": f"tₓ = {tx} px, tᵧ = {ty} px", "Matrix Entry": f"col 3 = ({tx}, {ty}, 1)"}
+        ])
+        st.dataframe(param_df, use_container_width=True, hide_index=True)
+
+    with mc_right:
+        st.metric("Determinant det(T₂ₓ₂) — Area Factor", fmt(det_T, 3))
+        if det_T > 1e-6:
+            st.success(f"Orientation **preserved** (det > 0). Area scales by **{fmt(abs(det_T), 2)}×**.")
+        elif det_T < -1e-6:
+            st.warning(f"Orientation **flipped** by reflection (det < 0). Area scales by **{fmt(abs(det_T), 2)}×**.")
         else:
-            st.error("Area collapsed to zero (det = 0).")
+            st.error("Singular matrix — **det = 0** (area collapsed to 0).")
 
-        st.markdown("**🎯 Test Coordinate Mapping $(x, y) \\mapsto (x', y')$:**")
-        pt_c1, pt_c2 = st.columns(2)
-        with pt_c1:
-            px = st.number_input("Input x", value=100, step=10, key="probe_x")
-        with pt_c2:
-            py = st.number_input("Input y", value=50, step=10, key="probe_y")
-
-        pt_out = T_center @ np.array([float(px), float(py), 1.0])
-        st.success(f"Output Coordinate: **(x', y') = ({pt_out[0]:.2f}, {pt_out[1]:.2f})**")
+        st.markdown('<div class="soft-card"><b>🎯 Test Point Mapping (Cartesian Center Origin)</b></div>', unsafe_allow_html=True)
+        pt1, pt2 = st.columns(2)
+        px = pt1.number_input("Input x", value=100, step=10, key="probe_x")
+        py = pt2.number_input("Input y", value=50, step=10, key="probe_y")
+        p_out = T_center @ np.array([float(px), float(py), 1.0])
+        st.latex(
+            rf"\begin{{bmatrix}} {fmt(T_center[0,0], 2)} & {fmt(T_center[0,1], 2)} & {fmt(T_center[0,2], 1)} \\ "
+            rf"{fmt(T_center[1,0], 2)} & {fmt(T_center[1,1], 2)} & {fmt(T_center[1,2], 1)} \\ "
+            rf"0 & 0 & 1 \end{{bmatrix}} "
+            rf"\begin{{bmatrix}} {px} \\ {py} \\ 1 \end{{bmatrix}} = "
+            rf"\begin{{bmatrix}} {fmt(p_out[0], 2)} \\ {fmt(p_out[1], 2)} \\ 1 \end{{bmatrix}}"
+        )
+        st.success(f"Result: **(x', y') = ({fmt(p_out[0], 2)}, {fmt(p_out[1], 2)})**")
