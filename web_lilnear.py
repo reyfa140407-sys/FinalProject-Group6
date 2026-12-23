@@ -483,7 +483,7 @@ def set_tr_preset(rot, sx, sy, ref, shx, shy, tx, ty):
 # ==============================================================================
 with st.sidebar:
     st.markdown("### 📐 Vectoria")
-    st.caption("GROUP 8 · IE CLASS 2 · LINEAR ALGEBRA")
+    st.caption("GROUP 6 · IE CLASS 2 · LINEAR ALGEBRA")
     st.markdown("---")
 
     nav_items = [
@@ -503,7 +503,7 @@ with st.sidebar:
 
     st.markdown("---")
     st.markdown("**Class:** `IE Class 2`")
-    st.markdown("**Group:** `Group 8 — Vectoria`")
+    st.markdown("**Group:** `Group 6 — Vectoria`")
     st.markdown("**Modules:** `3 Interactive Menus`")
 
 # ==============================================================================
@@ -512,7 +512,7 @@ with st.sidebar:
 if st.session_state.active_page == "team":
     st.markdown("""
     <div class="hero-box">
-        <div class="hero-pill">MENU 01 // GROUP 8 · IE CLASS 2</div>
+        <div class="hero-pill">MENU 01 // group 6 · IE CLASS 2</div>
         <h1 class="hero-title">Vectoria — Team Profile</h1>
         <p class="hero-desc">Linear Algebra Final Project featuring interactive 2D/3D vector operations, geometric visualizations, and 2D matrix image transformations.</p>
     </div>
