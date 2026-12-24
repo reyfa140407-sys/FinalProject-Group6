@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 from PIL import Image, ImageDraw
 
 st.set_page_config(
-    page_title="Final Project — Linear Algebra Project (Group 8)",
+    page_title="Final Project — Linear Algebra Project (group 6)",
     page_icon="📐",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -483,7 +483,7 @@ def set_tr_preset(rot, sx, sy, ref, shx, shy, tx, ty):
 # ==============================================================================
 with st.sidebar:
     st.markdown("### 📐 Final Project")
-    st.caption("GROUP 8 · IE CLASS 2 · LINEAR ALGEBRA")
+    st.caption("group 6 · IE CLASS 2 · LINEAR ALGEBRA")
     st.markdown("---")
 
     nav_items = [
@@ -503,7 +503,7 @@ with st.sidebar:
 
     st.markdown("---")
     st.markdown("**Class:** `IE Class 2`")
-    st.markdown("**Group:** `Group 8 — Final Project`")
+    st.markdown("**Group:** `group 6 — Final Project`")
     st.markdown("**Modules:** `3 Interactive Menus`")
 
 # ==============================================================================
@@ -512,7 +512,7 @@ with st.sidebar:
 if st.session_state.active_page == "team":
     st.markdown("""
     <div class="hero-box">
-        <div class="hero-pill">MENU 01 // GROUP 8 · IE CLASS 2</div>
+        <div class="hero-pill">MENU 01 // group 6 · IE CLASS 2</div>
         <h1 class="hero-title">Final Project — Team Profile</h1>
         <p class="hero-desc">Linear Algebra Final Project featuring interactive 2D/3D vector operations, geometric visualizations, and 2D matrix image transformations.</p>
     </div>
