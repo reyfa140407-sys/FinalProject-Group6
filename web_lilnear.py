@@ -1,7 +1,7 @@
 """
 Linear Algebra Final Project — Group 6
 Interactive Web Application (Streamlit)
-Theme: Clean Gray, White & Crimson Red
+Color Palette: Clean White, Soft Gray & Red
 
 Team:
 - Reyfa Nabila Putri     (SID: 004202500123)
@@ -10,6 +10,7 @@ Team:
 """
 from __future__ import annotations
 
+import base64
 import io
 import math
 from pathlib import Path
@@ -28,11 +29,11 @@ st.set_page_config(
 
 ROOT_DIR = Path(__file__).resolve().parent
 
-# Gray, White & Red Palette
-RED = "#c62828"
-BRIGHT_RED = "#e53935"
-DARK_RED = "#7f1d1d"
-CHARCOAL = "#2b2e34"
+# Clean White, Soft Gray & Red Palette
+RED = "#d12c2c"
+SOFT_RED = "#e05252"
+DARK_RED = "#991b1b"
+CHARCOAL = "#374151"
 MID_GRAY = "#6b7280"
 SILVER = "#9ca3af"
 EPS = 1e-9
@@ -52,9 +53,9 @@ TEAM_MEMBERS = [
         "sid": "004202500123",
         "tag": "Member 1",
         "monogram": "RP",
-        "frame_color": "#c62828",  # crimson red
+        "ring_color": "#dc4c4c",  # refined red
         "tint_bg": "#fef2f2",
-        "ink": "#991b1b",
+        "ink": "#b91c1c",
         "candidates": [
             "member1.jpg",
             "member1.jpeg",
@@ -72,9 +73,9 @@ TEAM_MEMBERS = [
         "sid": "004202300037",
         "tag": "Member 2",
         "monogram": "BG",
-        "frame_color": "#9ca3af",  # cool silver gray
+        "ring_color": "#9ca3af",  # soft silver gray
         "tint_bg": "#f3f4f6",
-        "ink": "#374151",
+        "ink": "#4b5563",
         "candidates": [
             "member2.jpg",
             "member2.jpeg",
@@ -92,9 +93,9 @@ TEAM_MEMBERS = [
         "sid": "00420250008",
         "tag": "Member 3",
         "monogram": "KA",
-        "frame_color": "#374151",  # charcoal gray
-        "tint_bg": "#eceef1",
-        "ink": "#1f2937",
+        "ring_color": "#64748b",  # cool slate gray
+        "tint_bg": "#f1f5f9",
+        "ink": "#334155",
         "candidates": [
             "member3.jpg",
             "member3.jpeg",
@@ -111,14 +112,14 @@ TEAM_MEMBERS = [
 
 
 # =====================================================================
-# Theme Styling (Gray, White & Red)
+# Theme Styling (Clean Airy Layout — White, Soft Gray & Red)
 # =====================================================================
 def inject_theme() -> None:
     st.markdown(
         """
 <style>
 .stApp {
-    background: linear-gradient(155deg, #ffffff 0%, #f4f5f7 58%, #fdf2f2 100%);
+    background: linear-gradient(160deg, #ffffff 0%, #f5f6f8 62%, #fcf5f5 100%);
     color: #1f2937;
 }
 [data-testid="stHeader"] {
@@ -133,33 +134,33 @@ def inject_theme() -> None:
 .block-container {
     padding-top: 2rem;
     padding-bottom: 2.5rem;
-    max-width: 1200px;
+    max-width: 1180px;
 }
 
 /* Sidebar Shell */
 [data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #f8f9fa 0%, #eff1f4 65%, #fbf1f1 100%);
-    border-right: 1.5px solid #dcdfe4;
+    background: linear-gradient(180deg, #f8f9fb 0%, #f2f3f6 70%, #faf3f3 100%);
+    border-right: 1px solid #e5e7eb;
 }
 .sidebar-brand {
-    font-size: 1.24rem;
+    font-size: 1.2rem;
     font-weight: 800;
-    color: #1f2329 !important;
+    color: #1f2937 !important;
     letter-spacing: -0.2px;
     margin-bottom: 2px;
 }
 .sidebar-caption {
-    font-size: 0.77rem;
+    font-size: 0.75rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.9px;
-    color: #c62828 !important;
+    color: #d12c2c !important;
     padding-bottom: 14px;
     margin-bottom: 16px;
-    border-bottom: 1.5px solid #d7dbe0;
+    border-bottom: 1px solid #e5e7eb;
 }
 .sidebar-menu-label {
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 1px;
@@ -167,9 +168,9 @@ def inject_theme() -> None:
     margin-bottom: 8px;
 }
 .sidebar-footer {
-    margin-top: 26px;
+    margin-top: 28px;
     padding-top: 14px;
-    border-top: 1px solid #d7dbe0;
+    border-top: 1px solid #e5e7eb;
     font-size: 0.78rem;
     color: #6b7280 !important;
     line-height: 1.5;
@@ -180,41 +181,41 @@ def inject_theme() -> None:
     margin-bottom: 0.35rem;
 }
 [data-testid="stSidebar"] .stButton > button {
-    border-radius: 18px !important;
-    padding: 0.72rem 1.35rem !important;
-    font-size: 0.95rem !important;
+    border-radius: 999px !important;
+    padding: 0.72rem 1.3rem !important;
+    font-size: 0.93rem !important;
     font-weight: 600 !important;
     line-height: 1.3 !important;
     text-align: left !important;
     background: #ffffff !important;
-    border: 1.5px solid #d1d5db !important;
-    box-shadow: 0 2px 8px rgba(31, 35, 41, 0.05) !important;
+    border: 1px solid #e2e5ea !important;
+    box-shadow: 0 2px 8px rgba(17, 24, 39, 0.04) !important;
     transition: all 0.18s ease !important;
 }
 [data-testid="stSidebar"] .stButton > button,
 [data-testid="stSidebar"] .stButton > button div,
 [data-testid="stSidebar"] .stButton > button p,
 [data-testid="stSidebar"] .stButton > button span {
-    color: #1f2937 !important;
+    color: #374151 !important;
 }
 [data-testid="stSidebar"] .stButton > button:hover {
     background: #fef2f2 !important;
-    border: 1.5px solid #dc2626 !important;
-    box-shadow: 0 4px 12px rgba(198, 40, 40, 0.14) !important;
+    border-color: #f3b5b5 !important;
+    box-shadow: 0 4px 12px rgba(209, 44, 44, 0.10) !important;
     transform: translateX(2px);
 }
 [data-testid="stSidebar"] .stButton > button:hover,
 [data-testid="stSidebar"] .stButton > button:hover div,
 [data-testid="stSidebar"] .stButton > button:hover p,
 [data-testid="stSidebar"] .stButton > button:hover span {
-    color: #991b1b !important;
+    color: #b91c1c !important;
 }
 [data-testid="stSidebar"] .stButton > button[kind="primary"],
 [data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"] {
-    background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%) !important;
-    border: 1.5px solid #991b1b !important;
+    background: linear-gradient(135deg, #d12c2c 0%, #e04f4f 100%) !important;
+    border: 1px solid #c22525 !important;
     font-weight: 700 !important;
-    box-shadow: 0 6px 16px rgba(185, 28, 28, 0.25) !important;
+    box-shadow: 0 6px 16px rgba(209, 44, 44, 0.22) !important;
 }
 [data-testid="stSidebar"] .stButton > button[kind="primary"],
 [data-testid="stSidebar"] .stButton > button[kind="primary"] div,
@@ -228,79 +229,79 @@ def inject_theme() -> None:
 }
 [data-testid="stSidebar"] .stButton > button[kind="primary"]:hover,
 [data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"]:hover {
-    background: linear-gradient(135deg, #991b1b 0%, #c62828 100%) !important;
+    background: linear-gradient(135deg, #b91c1c 0%, #d12c2c 100%) !important;
 }
 
-/* Main Content Cards */
+/* Soft Light Hero Cover */
 .hero-panel {
-    background: linear-gradient(135deg, #1f2329 0%, #2d323a 58%, #4b1518 100%);
-    border: 2px solid #c62828;
-    border-radius: 24px;
+    background: linear-gradient(135deg, #ffffff 0%, #f3f4f6 58%, #fceeee 100%);
+    border: 1px solid #e5e7eb;
+    border-radius: 26px;
     padding: 36px 34px;
-    box-shadow: 0 12px 28px rgba(31, 35, 41, 0.20);
+    box-shadow: 0 10px 30px rgba(17, 24, 39, 0.05);
     height: 100%;
 }
-.hero-panel .eyebrow-chip {
+.eyebrow-chip {
     display: inline-block;
-    background: rgba(198, 40, 40, 0.24);
-    color: #fecaca !important;
-    border: 1px solid #ef4444;
+    background: #fee2e2;
+    color: #b91c1c !important;
+    border: 1px solid #fecaca;
     border-radius: 999px;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 700;
-    letter-spacing: 1.1px;
+    letter-spacing: 1px;
     text-transform: uppercase;
     padding: 5px 14px;
     margin-bottom: 14px;
 }
-.hero-panel .hero-heading {
-    font-size: 2.2rem;
+.hero-heading {
+    font-size: 2.15rem;
     font-weight: 800;
-    color: #ffffff !important;
-    line-height: 1.18;
+    color: #1f2937 !important;
+    line-height: 1.2;
     margin: 0 0 14px 0;
 }
-.hero-panel .hero-copy {
-    font-size: 1rem;
-    color: #e5e7eb !important;
+.hero-copy {
+    font-size: 0.99rem;
+    color: #4b5563 !important;
     line-height: 1.65;
     margin: 0;
 }
 .snapshot-card {
     background: #ffffff;
-    border: 1.5px solid #d1d5db;
-    border-radius: 24px;
+    border: 1px solid #e5e7eb;
+    border-radius: 26px;
     padding: 26px 26px 22px 26px;
-    box-shadow: 0 10px 24px rgba(31, 35, 41, 0.06);
+    box-shadow: 0 10px 26px rgba(17, 24, 39, 0.05);
     height: 100%;
 }
 .snapshot-heading {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     text-transform: uppercase;
-    letter-spacing: 1.2px;
+    letter-spacing: 1.1px;
     font-weight: 750;
     color: #6b7280 !important;
     margin-bottom: 14px;
 }
 .snapshot-item {
-    background: #f3f4f6;
-    border-left: 4px solid #374151;
-    border-radius: 12px;
+    background: #f5f6f8;
+    border-left: 4px solid #6b7280;
+    border-radius: 14px;
     padding: 12px 15px;
     margin-bottom: 11px;
 }
 .snapshot-item.alt {
     background: #fef2f2;
-    border-left-color: #c62828;
+    border-left-color: #d12c2c;
 }
 .snapshot-title {
     font-weight: 700;
-    font-size: 0.98rem;
+    font-size: 0.96rem;
     color: #1f2937 !important;
     margin-bottom: 2px;
 }
 .snapshot-desc {
-    font-size: 0.86rem;
+    font-size: 0.85rem;
     color: #4b5563 !important;
     margin: 0;
     line-height: 1.45;
@@ -313,56 +314,70 @@ def inject_theme() -> None:
 .stat-pill {
     flex: 1;
     background: #f9fafb;
-    border: 1px solid #d1d5db;
-    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
     padding: 9px 8px;
     text-align: center;
 }
 .stat-num {
     font-weight: 800;
     font-size: 1.08rem;
-    color: #c62828 !important;
+    color: #d12c2c !important;
 }
 .stat-lbl {
-    font-size: 0.71rem;
-    color: #4b5563 !important;
+    font-size: 0.7rem;
+    color: #6b7280 !important;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     font-weight: 600;
 }
+
+/* Section Label */
 .section-bar {
-    font-size: 1.28rem;
+    font-size: 1.24rem;
     font-weight: 800;
-    color: #1f2329 !important;
-    margin: 28px 0 14px 0;
+    color: #1f2937 !important;
+    margin: 30px 0 16px 0;
     padding-left: 12px;
-    border-left: 4px solid #c62828;
+    border-left: 4px solid #d12c2c;
 }
+
+/* Unified Rounded Team Cards with Circular Portraits */
 .team-card {
     background: #ffffff;
-    border: 2px solid #d1d5db;
-    border-radius: 20px;
-    padding: 16px 18px 18px 18px;
-    box-shadow: 0 8px 22px rgba(31, 35, 41, 0.07);
-    margin-top: 6px;
-    margin-bottom: 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 26px;
+    padding: 28px 20px 24px 20px;
+    text-align: center;
+    box-shadow: 0 10px 28px rgba(17, 24, 39, 0.055);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    height: 100%;
 }
-.portrait-mat {
-    border-radius: 16px;
-    padding: 8px;
-    margin-bottom: 4px;
+.team-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 32px rgba(17, 24, 39, 0.09);
 }
-.portrait-fallback {
-    width: 100%;
-    height: 240px;
-    border-radius: 11px;
-    border: 3px solid #ffffff;
+.member-avatar {
+    width: 158px;
+    height: 158px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    margin: 0 auto 16px auto;
+    box-shadow: 0 8px 20px rgba(17, 24, 39, 0.10);
+}
+.member-avatar-fallback {
+    width: 158px;
+    height: 158px;
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 3.1rem;
+    margin: 0 auto 16px auto;
+    font-size: 2.6rem;
     font-weight: 800;
-    letter-spacing: 1.5px;
+    letter-spacing: 1.2px;
+    box-shadow: 0 8px 20px rgba(17, 24, 39, 0.08);
 }
 .member-tag {
     display: inline-block;
@@ -370,24 +385,26 @@ def inject_theme() -> None:
     font-weight: 700;
     letter-spacing: 0.8px;
     text-transform: uppercase;
-    padding: 3px 11px;
+    padding: 4px 12px;
     border-radius: 999px;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
 }
 .member-fullname {
-    font-size: 1.12rem;
+    font-size: 1.1rem;
     font-weight: 750;
-    color: #1f2329 !important;
+    color: #1f2937 !important;
     line-height: 1.3;
     margin: 0 0 4px 0;
 }
 .member-sid {
-    font-size: 0.88rem;
+    font-size: 0.87rem;
     color: #6b7280 !important;
     font-weight: 600;
     letter-spacing: 0.35px;
     margin: 0;
 }
+
+/* Status Pill & Footer */
 .status-badge {
     display: inline-block;
     font-size: 0.8rem;
@@ -395,7 +412,7 @@ def inject_theme() -> None:
     padding: 4px 12px;
     border-radius: 999px;
     margin-top: 6px;
-    border: 1px solid #d1d5db;
+    border: 1px solid #e5e7eb;
 }
 .footer-note {
     text-align: center;
@@ -403,33 +420,33 @@ def inject_theme() -> None:
     font-size: 0.82rem;
     font-weight: 500;
     padding-top: 18px;
-    margin-top: 28px;
-    border-top: 1.5px solid #d1d5db;
+    margin-top: 30px;
+    border-top: 1px solid #e5e7eb;
 }
 
 /* Main Area Buttons */
 section.main .stButton > button,
 [data-testid="stAppViewContainer"] .stMain .stButton > button {
-    border-radius: 12px !important;
+    border-radius: 999px !important;
     font-weight: 650 !important;
-    padding: 0.48rem 1.1rem !important;
-    border: 1.5px solid #d1d5db !important;
+    padding: 0.48rem 1.2rem !important;
+    border: 1px solid #d1d5db !important;
     background: #ffffff !important;
-    color: #1f2937 !important;
+    color: #374151 !important;
     transition: all 0.18s ease !important;
 }
 section.main .stButton > button:hover,
 [data-testid="stAppViewContainer"] .stMain .stButton > button:hover {
     background: #fef2f2 !important;
-    border-color: #c62828 !important;
-    color: #991b1b !important;
+    border-color: #e05252 !important;
+    color: #b91c1c !important;
 }
 section.main .stButton > button[kind="primary"],
 section.main .stButton > button[data-testid="stBaseButton-primary"],
 [data-testid="stAppViewContainer"] .stMain .stButton > button[kind="primary"],
 [data-testid="stAppViewContainer"] .stMain .stButton > button[data-testid="stBaseButton-primary"] {
-    background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%) !important;
-    border: 1.5px solid #991b1b !important;
+    background: linear-gradient(135deg, #d12c2c 0%, #e04f4f 100%) !important;
+    border: 1px solid #c22525 !important;
     color: #ffffff !important;
 }
 section.main .stButton > button[kind="primary"] p,
@@ -439,15 +456,14 @@ section.main .stButton > button[data-testid="stBaseButton-primary"] p,
     color: #ffffff !important;
 }
 .stDownloadButton > button {
-    border-radius: 12px !important;
+    border-radius: 999px !important;
     font-weight: 650 !important;
-    background: linear-gradient(135deg, #2b2e34 0%, #434954 100%) !important;
-    border: 1.5px solid #1f2329 !important;
+    background: linear-gradient(135deg, #d12c2c 0%, #e04f4f 100%) !important;
+    border: 1px solid #c22525 !important;
     color: #ffffff !important;
 }
 .stDownloadButton > button:hover {
-    background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%) !important;
-    border-color: #991b1b !important;
+    background: linear-gradient(135deg, #b91c1c 0%, #d12c2c 100%) !important;
     color: #ffffff !important;
 }
 </style>
@@ -488,7 +504,7 @@ def render_sidebar_nav() -> str:
 
 
 # =====================================================================
-# Shared Utilities: Photos & LaTeX Formatting
+# Shared Utilities: Circular Avatars & LaTeX Formatting
 # =====================================================================
 def _hex_to_rgb(h: str) -> tuple[int, int, int]:
     h = h.lstrip("#")
@@ -504,9 +520,9 @@ def _list_repo_files() -> list[Path]:
     )
 
 
-def _load_framed_photo(
-    member: dict, idx: int, all_files: list[Path], size: tuple[int, int] = (320, 360)
-):
+def _load_circular_avatar_b64(
+    member: dict, idx: int, all_files: list[Path], out_size: int = 320
+) -> str | None:
     ignored_ext = {
         ".py", ".txt", ".md", ".html", ".htm", ".json", ".toml", ".yml", ".yaml", ".csv"
     }
@@ -531,25 +547,42 @@ def _load_framed_photo(
                 rgba = ImageOps.exif_transpose(raw).convert("RGBA")
                 bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
                 bg.alpha_composite(rgba)
-                photo = ImageOps.fit(
-                    bg.convert("RGB"),
-                    size,
-                    method=Image.Resampling.LANCZOS,
-                    centering=(0.5, 0.22),
-                )
+                cropped_src = bg.convert("RGB")
 
-            pad = 12
-            inner_pad = 4
-            fw = size[0] + 2 * (pad + inner_pad)
-            fh = size[1] + 2 * (pad + inner_pad)
-            canvas = Image.new("RGB", (fw, fh), _hex_to_rgb(member["frame_color"]))
-            draw = ImageDraw.Draw(canvas)
-            draw.rectangle(
-                [pad, pad, fw - pad - 1, fh - pad - 1],
-                fill=(255, 255, 255),
+            # Draw at 2x supersampled resolution for razor-smooth circular ring
+            ss = 2
+            canvas_sz = out_size * ss
+            ring_w = 16
+            gap_w = 12
+            photo_offset = ring_w + gap_w
+            photo_sz = canvas_sz - 2 * photo_offset
+
+            photo = ImageOps.fit(
+                cropped_src,
+                (photo_sz, photo_sz),
+                method=Image.Resampling.LANCZOS,
+                centering=(0.5, 0.2),
             )
-            canvas.paste(photo, (pad + inner_pad, pad + inner_pad))
-            return canvas
+
+            canvas = Image.new("RGBA", (canvas_sz, canvas_sz), (0, 0, 0, 0))
+            draw = ImageDraw.Draw(canvas)
+            draw.ellipse(
+                [0, 0, canvas_sz - 1, canvas_sz - 1],
+                fill=_hex_to_rgb(member["ring_color"]) + (255,),
+            )
+            draw.ellipse(
+                [ring_w, ring_w, canvas_sz - 1 - ring_w, canvas_sz - 1 - ring_w],
+                fill=(255, 255, 255, 255),
+            )
+
+            mask = Image.new("L", (photo_sz, photo_sz), 0)
+            ImageDraw.Draw(mask).ellipse([0, 0, photo_sz - 1, photo_sz - 1], fill=255)
+            canvas.paste(photo, (photo_offset, photo_offset), mask=mask)
+
+            final_img = canvas.resize((out_size, out_size), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            final_img.save(buf, format="PNG")
+            return base64.b64encode(buf.getvalue()).decode("ascii")
         except Exception:
             continue
 
@@ -630,7 +663,7 @@ def build_2d_figure(vectors, polygons=(), arcs=()) -> go.Figure:
                 y=closed[:, 1],
                 mode="lines",
                 fill="toself",
-                fillcolor=hex_to_rgba(color, 0.14),
+                fillcolor=hex_to_rgba(color, 0.12),
                 line=dict(color=color, width=1.4, dash="dot"),
                 name=label,
                 hoverinfo="skip",
@@ -687,20 +720,20 @@ def build_2d_figure(vectors, polygons=(), arcs=()) -> go.Figure:
         xaxis=dict(
             range=[-bound, bound],
             title="x",
-            gridcolor="#e5e7eb",
+            gridcolor="#eaecf0",
             zeroline=True,
-            zerolinecolor="#4b5563",
-            zerolinewidth=1.5,
+            zerolinecolor="#6b7280",
+            zerolinewidth=1.4,
         ),
         yaxis=dict(
             range=[-bound, bound],
             title="y",
-            gridcolor="#e5e7eb",
+            gridcolor="#eaecf0",
             scaleanchor="x",
             scaleratio=1,
             zeroline=True,
-            zerolinecolor="#4b5563",
-            zerolinewidth=1.5,
+            zerolinecolor="#6b7280",
+            zerolinewidth=1.4,
         ),
         legend=dict(orientation="h", yanchor="top", y=-0.12, x=0),
     )
@@ -721,7 +754,7 @@ def build_3d_figure(vectors, polygons=(), arcs=()) -> go.Figure:
                 j=list(range(1, count - 1)),
                 k=list(range(2, count)),
                 color=color,
-                opacity=0.20,
+                opacity=0.18,
                 name=label,
                 showlegend=True,
                 hoverinfo="skip",
@@ -793,9 +826,9 @@ def build_3d_figure(vectors, polygons=(), arcs=()) -> go.Figure:
     axis_cfg = dict(
         range=[-bound, bound],
         showbackground=True,
-        backgroundcolor="#f8f9fa",
-        gridcolor="#d1d5db",
-        zerolinecolor="#4b5563",
+        backgroundcolor="#f8f9fb",
+        gridcolor="#d8dce3",
+        zerolinecolor="#6b7280",
     )
     fig.update_layout(
         height=540,
@@ -819,7 +852,7 @@ def build_3d_figure(vectors, polygons=(), arcs=()) -> go.Figure:
 def render_team_profile() -> None:
     hero_col, snap_col = st.columns([1.32, 1], gap="large")
     with hero_col:
-        st.markdown(
+        hero_html = (
             '<div class="hero-panel">'
             '<div class="eyebrow-chip">Linear Algebra • Group 6</div>'
             '<div class="hero-heading">Final Project: Interactive Linear Algebra App</div>'
@@ -829,11 +862,11 @@ def render_team_profile() -> None:
             'or transform uploaded images with 3×3 homogeneous matrices, determinants, '
             'and inverse matrix verification.'
             '</p>'
-            '</div>',
-            unsafe_allow_html=True,
+            '</div>'
         )
-        st.markdown('<div style="height:10px;"></div>', unsafe_allow_html=True)
-        btn_a, btn_b, _ = st.columns([1.15, 1.15, 0.7])
+        st.markdown(hero_html, unsafe_allow_html=True)
+        st.markdown('<div style="height:12px;"></div>', unsafe_allow_html=True)
+        btn_a, btn_b, _ = st.columns([1.15, 1.15, 0.65])
         with btn_a:
             st.button(
                 "📊 Open Vector Operations",
@@ -851,7 +884,7 @@ def render_team_profile() -> None:
             )
 
     with snap_col:
-        st.markdown(
+        snap_html = (
             '<div class="snapshot-card">'
             '<div class="snapshot-heading">Workspace Modules</div>'
             '<div class="snapshot-item">'
@@ -867,35 +900,42 @@ def render_team_profile() -> None:
             '<div class="stat-pill"><div class="stat-num">5</div><div class="stat-lbl">Transforms</div></div>'
             '<div class="stat-pill"><div class="stat-num">3</div><div class="stat-lbl">Members</div></div>'
             '</div>'
-            '</div>',
-            unsafe_allow_html=True,
+            '</div>'
         )
+        st.markdown(snap_html, unsafe_allow_html=True)
 
     st.markdown('<div class="section-bar">Group 6 Team Members</div>', unsafe_allow_html=True)
     all_files = _list_repo_files()
     cols = st.columns(3, gap="medium")
 
     for idx, (col, member) in enumerate(zip(cols, TEAM_MEMBERS), start=1):
-        framed_img = _load_framed_photo(member, idx, all_files)
+        avatar_b64 = _load_circular_avatar_b64(member, idx, all_files)
         with col:
-            if framed_img is not None:
-                st.image(framed_img)
-            else:
-                st.markdown(
-                    f'<div class="portrait-mat" style="background:{member["frame_color"]};">'
-                    f'<div class="portrait-fallback" style="background:{member["tint_bg"]};color:{member["ink"]};">'
-                    f'{member["monogram"]}'
-                    f'</div></div>',
-                    unsafe_allow_html=True,
+            if avatar_b64 is not None:
+                avatar_html = (
+                    f'<img class="member-avatar" '
+                    f'src="data:image/png;base64,{avatar_b64}" '
+                    f'alt="{member["full_name"]}"/>'
                 )
-            st.markdown(
-                f'<div class="team-card" style="border-color:{member["frame_color"]};">'
-                f'<div class="member-tag" style="background:{member["tint_bg"]};color:{member["ink"]};border:1px solid {member["frame_color"]};">{member["tag"]}</div>'
+            else:
+                avatar_html = (
+                    f'<div class="member-avatar-fallback" '
+                    f'style="background:{member["tint_bg"]};'
+                    f'color:{member["ink"]};'
+                    f'border:4px solid {member["ring_color"]};">'
+                    f'{member["monogram"]}'
+                    f'</div>'
+                )
+
+            card_html = (
+                f'<div class="team-card">'
+                f'{avatar_html}'
+                f'<div class="member-tag" style="background:{member["tint_bg"]};color:{member["ink"]};border:1px solid {member["ring_color"]};">{member["tag"]}</div>'
                 f'<div class="member-fullname">{member["full_name"]}</div>'
                 f'<div class="member-sid">SID: {member["sid"]}</div>'
-                f'</div>',
-                unsafe_allow_html=True,
+                f'</div>'
             )
+            st.markdown(card_html, unsafe_allow_html=True)
 
 
 # =====================================================================
@@ -1181,7 +1221,7 @@ def render_vector_operations() -> None:
                 m2.metric("Angle (Radians)", f"{theta:.4f}")
                 arc_pts = sample_angle_arc(a, b, 0.36 * min(na, nb))
                 if arc_pts is not None:
-                    arcs.append((arc_pts, "Angle θ", BRIGHT_RED, "solid"))
+                    arcs.append((arc_pts, "Angle θ", SOFT_RED, "solid"))
 
         elif operation == OP_PROJ:
             vectors.extend(
@@ -1235,22 +1275,22 @@ def render_vector_operations() -> None:
 # MENU 3: Image Transformations
 # =====================================================================
 def generate_sample_image(width: int = 440, height: int = 320) -> Image.Image:
-    """Create a gray, white, and red asymmetric sample image."""
-    canvas = Image.new("RGBA", (width, height), (245, 246, 248, 255))
+    """Create a clean white, soft gray, and red asymmetric sample image."""
+    canvas = Image.new("RGBA", (width, height), (247, 248, 250, 255))
     draw = ImageDraw.Draw(canvas)
 
     for gx in range(0, width, 40):
-        draw.line([(gx, 0), (gx, height)], fill=(220, 224, 230, 255), width=1)
+        draw.line([(gx, 0), (gx, height)], fill=(226, 229, 234, 255), width=1)
     for gy in range(0, height, 40):
-        draw.line([(0, gy), (width, gy)], fill=(220, 224, 230, 255), width=1)
+        draw.line([(0, gy), (width, gy)], fill=(226, 229, 234, 255), width=1)
 
-    draw.rectangle([155, 56, 200, 260], fill=(43, 46, 52, 255))
-    draw.rectangle([155, 56, 330, 102], fill=(198, 40, 40, 255))
-    draw.rectangle([155, 138, 286, 180], fill=(107, 114, 128, 255))
+    draw.rectangle([155, 56, 200, 260], fill=(75, 85, 99, 255))
+    draw.rectangle([155, 56, 330, 102], fill=(209, 44, 44, 255))
+    draw.rectangle([155, 138, 286, 180], fill=(156, 163, 175, 255))
 
-    draw.ellipse([22, 22, 58, 58], fill=(198, 40, 40, 255))
-    draw.rectangle([0, 0, width - 1, height - 1], outline=(43, 46, 52, 255), width=5)
-    draw.text((22, height - 28), "SAMPLE", fill=(43, 46, 52, 255))
+    draw.ellipse([22, 22, 58, 58], fill=(209, 44, 44, 255))
+    draw.rectangle([0, 0, width - 1, height - 1], outline=(156, 163, 175, 255), width=4)
+    draw.text((22, height - 28), "SAMPLE", fill=(55, 65, 81, 255))
     return canvas
 
 
