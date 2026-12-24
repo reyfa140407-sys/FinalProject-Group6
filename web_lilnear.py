@@ -6,9 +6,9 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from PIL import Image, ImageDraw
-
+F
 st.set_page_config(
-    page_title="Vectoria — Linear Algebra Project (Group 6)",
+    page_title="Final Project — Linear Algebra Project (Group 6)",
     page_icon="📐",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -80,7 +80,7 @@ def generate_sample_grid_image():
     draw.polygon([(240, 105), (165, 215), (315, 215)], fill=(37, 99, 235), outline=(30, 58, 138))
     draw.ellipse([217, 152, 263, 198], fill=(13, 148, 136), outline=(15, 118, 110), width=3)
     draw.rectangle([175, 228, 305, 242], fill=(219, 234, 254), outline=(37, 99, 235), width=1)
-    draw.text((196, 252), "VECTORIA  2D", fill=(15, 23, 42))
+    draw.text((196, 252), "Final Project  2D", fill=(15, 23, 42))
     return img
 
 def add_2d_vector(fig, x0, y0, x1, y1, name, color, dash="solid", width=3):
@@ -482,7 +482,7 @@ def set_tr_preset(rot, sx, sy, ref, shx, shy, tx, ty):
 # SIDEBAR NAVIGATION (3 MENUS)
 # ==============================================================================
 with st.sidebar:
-    st.markdown("### 📐 Vectoria")
+    st.markdown("### 📐 Final Project")
     st.caption("GROUP 6 · IE CLASS 2 · LINEAR ALGEBRA")
     st.markdown("---")
 
@@ -503,7 +503,7 @@ with st.sidebar:
 
     st.markdown("---")
     st.markdown("**Class:** `IE Class 2`")
-    st.markdown("**Group:** `Group 6 — Vectoria`")
+    st.markdown("**Group:** `Group 6 — Final Project`")
     st.markdown("**Modules:** `3 Interactive Menus`")
 
 # ==============================================================================
@@ -513,7 +513,7 @@ if st.session_state.active_page == "team":
     st.markdown("""
     <div class="hero-box">
         <div class="hero-pill">MENU 01 // group 6 · IE CLASS 2</div>
-        <h1 class="hero-title">Vectoria — Team Profile</h1>
+        <h1 class="hero-title">Final Project — Team Profile</h1>
         <p class="hero-desc">Linear Algebra Final Project featuring interactive 2D/3D vector operations, geometric visualizations, and 2D matrix image transformations.</p>
     </div>
     """, unsafe_allow_html=True)
@@ -983,7 +983,7 @@ elif st.session_state.active_page == "transform":
                 st.download_button(
                     label="⬇️ Download Result (PNG)",
                     data=buf.getvalue(),
-                    file_name="vectoria_transformed.png",
+                    file_name="Final Project_transformed.png",
                     mime="image/png",
                     use_container_width=True
                 )
