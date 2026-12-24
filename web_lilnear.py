@@ -1,1539 +1,1092 @@
-"""
-Linear Algebra Final Project — Group 6
-Interactive Web Application (Streamlit)
-Theme: Pastel Lavender, Mint & Peach
-
-Team:
-- Reyfa Nabila Putri     (SID: 004202500123)
-- Bunga Gembira          (SID: 004202300037)
-- Kenzie Adityawarman    (SID: 00420250008)
-"""
-from __future__ import annotations
-
 import io
-import math
-from pathlib import Path
-
-import numpy as np
-import plotly.graph_objects as go
+import os
+import base64
 import streamlit as st
-from PIL import Image, ImageDraw, ImageOps
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+from PIL import Image, ImageDraw
 
 st.set_page_config(
-    page_title="Final Project — Group 6 | Linear Algebra",
+    page_title="Final Project — Linear Algebra Project (Group 8)",
     page_icon="📐",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="expanded"
 )
 
-ROOT_DIR = Path(__file__).resolve().parent
+RESAMPLE_BICUBIC = Image.Resampling.BICUBIC if hasattr(Image, "Resampling") else Image.BICUBIC
 
-# Pastel Lavender, Mint & Peach Palette
-LAVENDER = "#7b61b8"
-DEEP_LAVENDER = "#584290"
-MINT = "#34947e"
-PEACH = "#d97a63"
-PLUM = "#9a5b8f"
-SLATE = "#7a7e8f"
-EPS = 1e-9
+# ==============================================================================
+# HELPERS: FORMATTING, AVATARS & SAMPLE IMAGE
+# ==============================================================================
+def fmt(x, d=2):
+    val = float(x)
+    if abs(val) < 1e-9:
+        val = 0.0
+    return f"{val:.{d}f}"
 
-MENU_TEAM = "1. Team Profile"
-MENU_VECTORS = "2. Vector Operations (2D & 3D)"
-MENU_TRANSFORMS = "3. Image Transformations"
-MENU_ITEMS = [
-    (MENU_TEAM, "👥"),
-    (MENU_VECTORS, "📊"),
-    (MENU_TRANSFORMS, "🖼️"),
+def safe_unit(vec):
+    n = float(np.linalg.norm(vec))
+    return (vec / n if n > 1e-12 else np.zeros_like(vec, dtype=float)), n
+
+def make_default_avatar(bg_hex, hair_hex, shirt_hex, accent_hex):
+    svg = f"""
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="{bg_hex}"/>
+                <stop offset="100%" stop-color="{accent_hex}"/>
+            </linearGradient>
+        </defs>
+        <rect width="200" height="200" rx="100" fill="url(#g)"/>
+        <circle cx="100" cy="78" r="36" fill="#FDE6D8"/>
+        <path d="M64 74 C64 42, 136 42, 136 74 C132 56, 68 56, 64 74 Z" fill="{hair_hex}"/>
+        <circle cx="88" cy="78" r="3.5" fill="#1E293B"/>
+        <circle cx="112" cy="78" r="3.5" fill="#1E293B"/>
+        <path d="M92 91 Q100 97 108 91" stroke="#C26D53" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M42 185 C46 138, 154 138, 158 185 Z" fill="{shirt_hex}"/>
+    </svg>
+    """.strip()
+    b64 = base64.b64encode(svg.encode("utf-8")).decode("utf-8")
+    return f"data:image/svg+xml;base64,{b64}"
+
+def load_member_photo(base_name, fallback_uri):
+    for ext in ["jpg", "jpeg", "png", "webp", "JPG", "JPEG", "PNG", "WEBP"]:
+        filename = f"{base_name}.{ext}"
+        if os.path.exists(filename):
+            with open(filename, "rb") as f:
+                raw = f.read()
+            mime = "image/jpeg" if ext.lower() in ["jpg", "jpeg"] else f"image/{ext.lower()}"
+            b64 = base64.b64encode(raw).decode("utf-8")
+            return f"data:{mime};base64,{b64}"
+    return fallback_uri
+
+def generate_sample_grid_image():
+    w, h = 480, 360
+    img = Image.new("RGB", (w, h), (241, 245, 249))
+    draw = ImageDraw.Draw(img)
+
+    for x in range(0, w, 30):
+        draw.line([(x, 0), (x, h)], fill=(203, 213, 225), width=1)
+    for y in range(0, h, 30):
+        draw.line([(0, y), (w, y)], fill=(203, 213, 225), width=1)
+
+    draw.line([(w // 2, 0), (w // 2, h)], fill=(100, 116, 139), width=2)
+    draw.line([(0, h // 2), (w, h // 2)], fill=(100, 116, 139), width=2)
+    draw.text((w - 22, h // 2 + 6), "+X", fill=(71, 85, 105))
+    draw.text((w // 2 + 6, 8), "+Y", fill=(71, 85, 105))
+
+    draw.rounded_rectangle([95, 75, 385, 285], radius=22, fill=(255, 255, 255), outline=(29, 78, 216), width=4)
+    draw.polygon([(240, 105), (165, 215), (315, 215)], fill=(37, 99, 235), outline=(30, 58, 138))
+    draw.ellipse([217, 152, 263, 198], fill=(13, 148, 136), outline=(15, 118, 110), width=3)
+    draw.rectangle([175, 228, 305, 242], fill=(219, 234, 254), outline=(37, 99, 235), width=1)
+    draw.text((196, 252), "Final Project  2D", fill=(15, 23, 42))
+    return img
+
+def add_2d_vector(fig, x0, y0, x1, y1, name, color, dash="solid", width=3):
+    fig.add_trace(go.Scatter(
+        x=[x0, x1], y=[y0, y1], mode="lines+markers",
+        name=name,
+        line=dict(color=color, width=width, dash=dash),
+        marker=dict(size=[4, 8], color=color),
+        hovertemplate=f"{name}: (%{{x:.2f}}, %{{y:.2f}})<extra></extra>"
+    ))
+    if np.hypot(x1 - x0, y1 - y0) > 1e-6:
+        fig.add_annotation(
+            x=x1, y=y1, ax=x0, ay=y0,
+            xref="x", yref="y", axref="x", ayref="y",
+            showarrow=True, arrowhead=3, arrowsize=1.15,
+            arrowwidth=max(width - 0.5, 1.5), arrowcolor=color
+        )
+
+def add_3d_vector(fig, p0, p1, name, color, dash="solid", width=6):
+    fig.add_trace(go.Scatter3d(
+        x=[p0[0], p1[0]], y=[p0[1], p1[1]], z=[p0[2], p1[2]],
+        mode="lines+markers+text", name=name,
+        text=["", name], textposition="top center",
+        line=dict(color=color, width=width, dash=dash),
+        marker=dict(size=[3, 5], color=color),
+        hovertemplate=f"{name}: (%{{x:.2f}}, %{{y:.2f}}, %{{z:.2f}})<extra></extra>"
+    ))
+
+DEFAULT_AVATARS = [
+    load_member_photo("member1", make_default_avatar("#DBEAFE", "#1E3A8A", "#2563EB", "#BFDBFE")),
+    load_member_photo("member2", make_default_avatar("#CCFBF1", "#115E59", "#0D9488", "#99F6E4")),
+    load_member_photo("member3", make_default_avatar("#E0E7FF", "#312E81", "#4F46E5", "#C7D2FE"))
 ]
 
-TEAM_MEMBERS = [
-    {
-        "full_name": "Reyfa Nabila Putri",
-        "sid": "004202500123",
-        "tag": "Member 1",
-        "monogram": "RP",
-        "frame_color": "#c8b6f2",  # pastel lavender
-        "tint_bg": "#f4efff",
-        "ink": "#4f3a82",
-        "candidates": [
-            "member1.jpg",
-            "member1.jpeg",
-            "member1.png",
-            "member1.webp",
-            "member1.jpg.jpeg",
-            "reyfa.jpg",
-            "reyfa.jpeg",
-            "reyfa.png",
-            "reyfa.webp",
-        ],
-    },
-    {
-        "full_name": "Bunga Gembira",
-        "sid": "004202300037",
-        "tag": "Member 2",
-        "monogram": "BG",
-        "frame_color": "#a4e0d0",  # pastel mint
-        "tint_bg": "#ecfaf6",
-        "ink": "#216b59",
-        "candidates": [
-            "member2.jpg",
-            "member2.jpeg",
-            "member2.png",
-            "member2.webp",
-            "member2.jpg.jpeg",
-            "bunga.jpg",
-            "bunga.jpeg",
-            "bunga.png",
-            "bunga.webp",
-        ],
-    },
-    {
-        "full_name": "Kenzie Adityawarman",
-        "sid": "00420250008",
-        "tag": "Member 3",
-        "monogram": "KA",
-        "frame_color": "#f8c5b6",  # pastel peach
-        "tint_bg": "#fff1ed",
-        "ink": "#8c412f",
-        "candidates": [
-            "member3.jpg",
-            "member3.jpeg",
-            "member3.png",
-            "member3.webp",
-            "member3.jpg.jpeg",
-            "kenzie.jpg",
-            "kenzie.jpeg",
-            "kenzie.png",
-            "kenzie.webp",
-        ],
-    },
-]
-
-
-# =====================================================================
-# Theme Styling (Pastel Lavender, Mint & Peach)
-# =====================================================================
-def inject_pastel_theme() -> None:
-    st.markdown(
-        """
+# ==============================================================================
+# CLEAN NORDIC SLATE & OCEAN BLUE THEME CSS
+# ==============================================================================
+st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+
 .stApp {
-    background: linear-gradient(155deg, #fbf9ff 0%, #f2fbf8 52%, #fff6f2 100%);
-    color: #2c2838;
+    background-color: #F4F6F9;
+    color: #1E293B;
+    font-family: 'Inter', sans-serif;
 }
-[data-testid="stHeader"] {
-    background: transparent;
+h1, h2, h3, h4 {
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    color: #0F172A !important;
+    letter-spacing: -0.02em;
 }
-.stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp label,
-[data-testid="stMarkdownContainer"],
-[data-testid="stMetricValue"],
-[data-testid="stMetricLabel"] {
-    color: #2c2838;
+p, label, .stMarkdown {
+    color: #334155;
 }
-.block-container {
-    padding-top: 2rem;
-    padding-bottom: 2.5rem;
-    max-width: 1200px;
-}
-
-/* Sidebar Shell */
 [data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #f3eefe 0%, #edf9f5 55%, #fff2ed 100%);
-    border-right: 1.5px solid #e1d7f5;
+    background-color: #EEF2F6;
+    border-right: 1px solid #CBD5E1;
 }
-.sidebar-brand {
-    font-size: 1.24rem;
-    font-weight: 800;
-    color: #4b3878 !important;
-    letter-spacing: -0.2px;
-    margin-bottom: 2px;
-}
-.sidebar-caption {
-    font-size: 0.77rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.9px;
-    color: #348774 !important;
-    padding-bottom: 14px;
-    margin-bottom: 16px;
-    border-bottom: 1.5px solid #dcd1f2;
-}
-.sidebar-menu-label {
-    font-size: 0.74rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: #6b5b94 !important;
-    margin-bottom: 8px;
-}
-.sidebar-footer {
-    margin-top: 26px;
-    padding-top: 14px;
-    border-top: 1px solid #dcd1f2;
-    font-size: 0.78rem;
-    color: #665f7a !important;
-    line-height: 1.5;
-}
-
-/* Pill Navigation Buttons in Sidebar */
-[data-testid="stSidebar"] .stButton {
-    margin-bottom: 0.35rem;
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3,
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] span {
+    color: #0F172A;
 }
 [data-testid="stSidebar"] .stButton > button {
-    border-radius: 18px !important;
-    padding: 0.72rem 1.35rem !important;
-    font-size: 0.95rem !important;
-    font-weight: 600 !important;
-    line-height: 1.3 !important;
-    text-align: left !important;
-    background: #ffffff !important;
-    border: 1.5px solid #ddd3f2 !important;
-    box-shadow: 0 2px 8px rgba(95, 75, 145, 0.06) !important;
-    transition: all 0.18s ease !important;
-}
-[data-testid="stSidebar"] .stButton > button,
-[data-testid="stSidebar"] .stButton > button div,
-[data-testid="stSidebar"] .stButton > button p,
-[data-testid="stSidebar"] .stButton > button span {
-    color: #2c2838 !important;
-}
-[data-testid="stSidebar"] .stButton > button:hover {
-    background: #e9f8f3 !important;
-    border: 1.5px solid #8fd5c4 !important;
-    box-shadow: 0 4px 12px rgba(52, 148, 126, 0.16) !important;
-    transform: translateX(2px);
-}
-[data-testid="stSidebar"] .stButton > button:hover,
-[data-testid="stSidebar"] .stButton > button:hover div,
-[data-testid="stSidebar"] .stButton > button:hover p,
-[data-testid="stSidebar"] .stButton > button:hover span {
-    color: #216b59 !important;
-}
-[data-testid="stSidebar"] .stButton > button[kind="primary"],
-[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"] {
-    background: linear-gradient(135deg, #7b61b8 0%, #997fd6 100%) !important;
-    border: 1.5px solid #6b52a6 !important;
-    font-weight: 700 !important;
-    box-shadow: 0 6px 16px rgba(123, 97, 184, 0.28) !important;
-}
-[data-testid="stSidebar"] .stButton > button[kind="primary"],
-[data-testid="stSidebar"] .stButton > button[kind="primary"] div,
-[data-testid="stSidebar"] .stButton > button[kind="primary"] p,
-[data-testid="stSidebar"] .stButton > button[kind="primary"] span,
-[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"],
-[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"] div,
-[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"] p,
-[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"] span {
-    color: #ffffff !important;
-}
-[data-testid="stSidebar"] .stButton > button[kind="primary"]:hover,
-[data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"]:hover {
-    background: linear-gradient(135deg, #6950a3 0%, #866cc4 100%) !important;
-}
-
-/* Main Content Cards */
-.hero-panel {
-    background: linear-gradient(135deg, #ede5ff 0%, #e4f8f2 55%, #ffece5 100%);
-    border: 1.5px solid #d9cff0;
-    border-radius: 24px;
-    padding: 36px 34px;
-    box-shadow: 0 12px 28px rgba(123, 97, 184, 0.11);
-    height: 100%;
-}
-.eyebrow-chip {
-    display: inline-block;
-    background: rgba(255, 255, 255, 0.88);
-    color: #5d4596 !important;
-    border: 1px solid #d4c6f2;
-    border-radius: 999px;
-    font-size: 0.76rem;
-    font-weight: 700;
-    letter-spacing: 1.1px;
-    text-transform: uppercase;
-    padding: 5px 14px;
-    margin-bottom: 14px;
-}
-.hero-heading {
-    font-size: 2.2rem;
-    font-weight: 800;
-    color: #2f254a !important;
-    line-height: 1.18;
-    margin: 0 0 14px 0;
-}
-.hero-copy {
-    font-size: 1rem;
-    color: #4f4863 !important;
-    line-height: 1.65;
-    margin: 0;
-}
-.snapshot-card {
-    background: rgba(255, 255, 255, 0.92);
-    border: 1.5px solid #dfd6f2;
-    border-radius: 24px;
-    padding: 26px 26px 22px 26px;
-    box-shadow: 0 10px 24px rgba(123, 97, 184, 0.08);
-    height: 100%;
-}
-.snapshot-heading {
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    font-weight: 750;
-    color: #6f5ca0 !important;
-    margin-bottom: 14px;
-}
-.snapshot-item {
-    background: #eefaf6;
-    border-left: 4px solid #34947e;
-    border-radius: 12px;
-    padding: 12px 15px;
-    margin-bottom: 11px;
-}
-.snapshot-item.alt {
-    background: #fff2ed;
-    border-left-color: #d97a63;
-}
-.snapshot-title {
-    font-weight: 700;
-    font-size: 0.98rem;
-    color: #2c2838 !important;
-    margin-bottom: 2px;
-}
-.snapshot-desc {
-    font-size: 0.86rem;
-    color: #555066 !important;
-    margin: 0;
-    line-height: 1.45;
-}
-.stat-strip {
-    display: flex;
-    gap: 10px;
-    margin-top: 14px;
-}
-.stat-pill {
-    flex: 1;
-    background: #f5f1ff;
-    border: 1px solid #d9cff0;
-    border-radius: 12px;
-    padding: 9px 8px;
-    text-align: center;
-}
-.stat-num {
-    font-weight: 800;
-    font-size: 1.08rem;
-    color: #584290 !important;
-}
-.stat-lbl {
-    font-size: 0.71rem;
-    color: #6d618f !important;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    font-weight: 600;
-}
-.section-bar {
-    font-size: 1.28rem;
-    font-weight: 800;
-    color: #3f3161 !important;
-    margin: 28px 0 14px 0;
-    padding-left: 12px;
-    border-left: 4px solid #7b61b8;
-}
-.team-card {
-    background: rgba(255, 255, 255, 0.95);
-    border: 2px solid #dcd1f2;
-    border-radius: 20px;
-    padding: 16px 18px 18px 18px;
-    box-shadow: 0 8px 22px rgba(123, 97, 184, 0.08);
-    margin-top: 6px;
-    margin-bottom: 12px;
-}
-.portrait-mat {
-    border-radius: 16px;
-    padding: 8px;
-    margin-bottom: 4px;
-}
-.portrait-fallback {
     width: 100%;
-    height: 240px;
-    border-radius: 11px;
-    border: 3px solid #ffffff;
+    border-radius: 12px;
+    padding: 0.72rem 0.95rem;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 700;
+    font-size: 0.88rem;
+    letter-spacing: 0.01em;
+    text-align: left;
+    margin-bottom: 0.45rem;
+    transition: all 0.18s ease;
+}
+button[kind="primary"] {
+    background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25) !important;
+}
+button[kind="primary"]:hover {
+    background: linear-gradient(135deg, #1E40AF 0%, #1D4ED8 100%) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.30) !important;
+}
+button[kind="primary"] * {
+    color: #FFFFFF !important;
+}
+[data-testid="stSidebar"] button[kind="secondary"] {
+    background-color: #FFFFFF !important;
+    color: #1E293B !important;
+    border: 1px solid #CBD5E1 !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+[data-testid="stSidebar"] button[kind="secondary"]:hover {
+    background-color: #E0F2FE !important;
+    border-color: #38BDF8 !important;
+    color: #0369A1 !important;
+}
+.stButton > button {
+    background-color: #FFFFFF;
+    color: #1E293B;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    transition: all 0.18s ease;
+}
+.stButton > button:hover {
+    background-color: #EFF6FF;
+    border-color: #3B82F6;
+    color: #1D4ED8;
+}
+.hero-box {
+    background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%);
+    border: 1px solid #DCE4EE;
+    border-left: 5px solid #2563EB;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    padding: 1.45rem 1.8rem;
+    border-radius: 18px;
+    margin-bottom: 1.35rem;
+}
+.hero-pill {
+    display: inline-block;
+    background-color: #EFF6FF;
+    color: #1D4ED8;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.73rem;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid #BFDBFE;
+    margin-bottom: 0.5rem;
+}
+.hero-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.95rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0;
+    line-height: 1.18;
+}
+.hero-desc {
+    font-size: 0.94rem;
+    color: #475569;
+    margin-top: 0.4rem;
+    margin-bottom: 0;
+}
+.member-card {
+    background: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    border-radius: 20px;
+    padding: 1.7rem 1.25rem;
+    text-align: center;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 360px;
+}
+.member-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 26px rgba(37, 99, 235, 0.10);
+}
+.member-photo {
+    width: 132px !important;
+    height: 132px !important;
+    min-width: 132px !important;
+    min-height: 132px !important;
+    max-width: 132px !important;
+    max-height: 132px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    display: block !important;
+    margin: 0 auto 1rem auto !important;
+    border: 4px solid #DBEAFE !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12) !important;
+}
+.member-badge {
+    display: inline-block;
+    padding: 3px 13px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 0.4rem;
+}
+.member-name {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 700;
+    font-size: 1.18rem;
+    line-height: 1.25;
+    color: #0F172A;
+    text-align: center;
+    width: 100%;
+    min-height: 3.0rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 3.1rem;
-    font-weight: 800;
-    letter-spacing: 1.5px;
+    margin: 0.2rem 0 0.2rem 0;
 }
-.member-tag {
+.member-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    color: #1D4ED8;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    padding: 3px 12px;
+    border-radius: 8px;
+    margin-bottom: 0.9rem;
+}
+.member-role {
+    border-top: 1px dashed #CBD5E1;
+    padding-top: 0.75rem;
+    font-size: 0.88rem;
+    color: #475569;
+    text-align: center;
+    width: 100%;
+    line-height: 1.45;
+}
+.nav-card {
+    background: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    border-radius: 18px;
+    padding: 1.35rem 1.4rem;
+    margin-bottom: 0.65rem;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    min-height: 138px;
+}
+.nav-card-badge {
     display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
     font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    padding: 3px 11px;
+    padding: 3px 10px;
     border-radius: 999px;
-    margin-bottom: 8px;
+    margin-bottom: 0.5rem;
 }
-.member-fullname {
-    font-size: 1.12rem;
-    font-weight: 750;
-    color: #2f254a !important;
-    line-height: 1.3;
-    margin: 0 0 4px 0;
+.nav-card-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.16rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0 0 0.35rem 0;
 }
-.member-sid {
+.nav-card-desc {
     font-size: 0.88rem;
-    color: #635a7a !important;
-    font-weight: 600;
-    letter-spacing: 0.35px;
+    color: #64748B;
+    margin: 0;
+    line-height: 1.45;
+}
+.soft-card {
+    background: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    border-radius: 16px;
+    padding: 1.05rem 1.25rem;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    margin-bottom: 0.9rem;
+}
+.op-card-header {
+    background: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    border-radius: 12px;
+    padding: 0.65rem 0.9rem;
+    margin-bottom: 0.5rem;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+}
+.op-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 0.2rem;
+}
+.op-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.0rem;
+    font-weight: 800;
+    color: #0F172A;
     margin: 0;
 }
-.status-badge {
-    display: inline-block;
-    font-size: 0.8rem;
-    font-weight: 700;
-    padding: 4px 12px;
-    border-radius: 999px;
-    margin-top: 6px;
+.op-sub {
+    font-size: 0.78rem;
+    color: #64748B;
+    margin: 0.1rem 0 0 0;
 }
-.footer-note {
-    text-align: center;
-    color: #6b647d !important;
-    font-size: 0.82rem;
-    font-weight: 500;
-    padding-top: 18px;
-    margin-top: 28px;
-    border-top: 1.5px solid #dfd6f2;
+.matrix-banner {
+    background: #FFFFFF;
+    border: 1.5px solid #BFDBFE;
+    border-radius: 14px;
+    padding: 0.9rem 1.15rem;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.05);
+    margin-bottom: 0.9rem;
 }
-
-/* Main Area Buttons */
-section.main .stButton > button,
-[data-testid="stAppViewContainer"] .stMain .stButton > button {
-    border-radius: 12px !important;
-    font-weight: 650 !important;
-    padding: 0.48rem 1.1rem !important;
-    border: 1.5px solid #cfc1ed !important;
-    background: #ffffff !important;
-    color: #4f3a82 !important;
-    transition: all 0.18s ease !important;
-}
-section.main .stButton > button:hover,
-[data-testid="stAppViewContainer"] .stMain .stButton > button:hover {
-    background: #f2edff !important;
-    border-color: #7b61b8 !important;
-    color: #3d2c69 !important;
-}
-section.main .stButton > button[kind="primary"],
-section.main .stButton > button[data-testid="stBaseButton-primary"],
-[data-testid="stAppViewContainer"] .stMain .stButton > button[kind="primary"],
-[data-testid="stAppViewContainer"] .stMain .stButton > button[data-testid="stBaseButton-primary"] {
-    background: linear-gradient(135deg, #7b61b8 0%, #997fd6 100%) !important;
-    border: 1.5px solid #6b52a6 !important;
-    color: #ffffff !important;
-}
-section.main .stButton > button[kind="primary"] p,
-section.main .stButton > button[data-testid="stBaseButton-primary"] p,
-[data-testid="stAppViewContainer"] .stMain .stButton > button[kind="primary"] p,
-[data-testid="stAppViewContainer"] .stMain .stButton > button[data-testid="stBaseButton-primary"] p {
-    color: #ffffff !important;
-}
-.stDownloadButton > button {
-    border-radius: 12px !important;
-    font-weight: 650 !important;
-    background: linear-gradient(135deg, #34947e 0%, #52b59e 100%) !important;
-    border: 1.5px solid #2b7d6a !important;
-    color: #ffffff !important;
-}
-.stDownloadButton > button:hover {
-    background: linear-gradient(135deg, #2b7d6a 0%, #41a18b 100%) !important;
-    color: #ffffff !important;
+[data-testid="stMetric"] {
+    background-color: #FFFFFF;
+    border: 1px solid #DCE4EE;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+    padding: 0.85rem 1rem;
+    border-radius: 14px;
 }
 </style>
-""",
-        unsafe_allow_html=True,
-    )
+""", unsafe_allow_html=True)
 
+# ==============================================================================
+# SESSION STATE DEFAULTS & NAVIGATION CALLBACK
+# ==============================================================================
+VALID_PAGES = {"team", "vectors", "transform"}
+if "active_page" not in st.session_state or st.session_state.active_page not in VALID_PAGES:
+    st.session_state.active_page = "team"
 
-def switch_view(target: str) -> None:
-    st.session_state["active_view"] = target
+def go_to_page(page_key):
+    st.session_state.active_page = page_key
 
-
-def render_sidebar_nav() -> str:
-    with st.sidebar:
-        st.markdown(
-            '<div class="sidebar-brand">📐 Linear Algebra</div>'
-            '<div class="sidebar-caption">Final Project • Group 6</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown('<div class="sidebar-menu-label">Menu</div>', unsafe_allow_html=True)
-        active = st.session_state["active_view"]
-        for idx, (view_name, icon) in enumerate(MENU_ITEMS):
-            is_current = active == view_name
-            st.button(
-                f"{icon} {view_name}",
-                key=f"sidebar_nav_{idx}",
-                type="primary" if is_current else "secondary",
-                on_click=switch_view,
-                args=(view_name,),
-            )
-        st.markdown(
-            '<div class="sidebar-footer">'
-            'Built with Python, Streamlit,<br/>NumPy, Plotly & Pillow.'
-            '</div>',
-            unsafe_allow_html=True,
-        )
-    return st.session_state["active_view"]
-
-
-# =====================================================================
-# Shared Utilities: Photos & LaTeX Formatting
-# =====================================================================
-def _hex_to_rgb(h: str) -> tuple[int, int, int]:
-    h = h.lstrip("#")
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
-
-
-def _list_repo_files() -> list[Path]:
-    if not ROOT_DIR.exists():
-        return []
-    return sorted(
-        p for p in ROOT_DIR.rglob("*")
-        if p.is_file() and not any(part in {".git", "__pycache__"} for part in p.parts)
-    )
-
-
-def _load_framed_photo(
-    member: dict, idx: int, all_files: list[Path], size: tuple[int, int] = (320, 360)
-):
-    ignored_ext = {
-        ".py", ".txt", ".md", ".html", ".htm", ".json", ".toml", ".yml", ".yaml", ".csv"
+TEAM_MEMBERS = [
+    {
+        "Name": "Reyfa Nabila Putri",
+        "ID": "004202500123",
+        "Role": "Vector Operations Engine & 2D/3D Mathematical Modeling",
+        "Photo": DEFAULT_AVATARS[0],
+        "PhotoPos": "center 20%",
+        "BadgeBg": "#DBEAFE",
+        "BadgeColor": "#1D4ED8"
+    },
+    {
+        "Name": "Bunga Gembira",
+        "ID": "004202300037",
+        "Role": "2D/3D Interactive Visualization & Geometric Analysis",
+        "Photo": DEFAULT_AVATARS[1],
+        "PhotoPos": "center 65%",
+        "BadgeBg": "#CCFBF1",
+        "BadgeColor": "#0F766E"
+    },
+    {
+        "Name": "Kenzie Adityawarman",
+        "ID": "00420250008",
+        "Role": "2D Matrix Image Transformations & UI Design",
+        "Photo": DEFAULT_AVATARS[2],
+        "PhotoPos": "center 20%",
+        "BadgeBg": "#E0E7FF",
+        "BadgeColor": "#4338CA"
     }
-    image_candidates = [p for p in all_files if p.suffix.lower() not in ignored_ext]
+]
 
-    wanted_exact = {c.lower() for c in member["candidates"]}
-    matched = [p for p in image_candidates if p.name.lower() in wanted_exact]
+VEC_DEFAULTS = {
+    "u_x": 3.0, "u_y": 2.0, "u_z": 1.5,
+    "v_x": 1.0, "v_y": 4.0, "v_z": 2.0,
+    "k_val": 1.5
+}
+for k, v in VEC_DEFAULTS.items():
+    if k not in st.session_state:
+        st.session_state[k] = v
 
-    if not matched:
-        name_parts = [w.lower() for w in member["full_name"].split() if len(w) >= 3]
-        keywords = [
-            f"member{idx}", f"member {idx}", f"member_{idx}", f"member-{idx}"
-        ] + name_parts
-        matched = [
-            p for p in image_candidates
-            if any(k in p.name.lower() for k in keywords)
-        ]
+REF_OPTIONS = [
+    "None (Identity Matrix)",
+    "Horizontal Flip (Reflect across Y-axis)",
+    "Vertical Flip (Reflect across X-axis)",
+    "Both Axes (Reflect through Origin)"
+]
+TR_DEFAULTS = {
+    "tr_rot": 0,
+    "tr_sx": 1.0, "tr_sy": 1.0,
+    "tr_ref": REF_OPTIONS[0],
+    "tr_shx": 0.0, "tr_shy": 0.0,
+    "tr_tx": 0, "tr_ty": 0
+}
+for k, v in TR_DEFAULTS.items():
+    if k not in st.session_state:
+        st.session_state[k] = v
 
-    for path in matched:
-        try:
-            with Image.open(path) as raw:
-                rgba = ImageOps.exif_transpose(raw).convert("RGBA")
-                bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
-                bg.alpha_composite(rgba)
-                photo = ImageOps.fit(
-                    bg.convert("RGB"),
-                    size,
-                    method=Image.Resampling.LANCZOS,
-                    centering=(0.5, 0.22),
-                )
+def set_vec_preset(ux, uy, uz, vx, vy, vz, k):
+    st.session_state.u_x = float(ux)
+    st.session_state.u_y = float(uy)
+    st.session_state.u_z = float(uz)
+    st.session_state.v_x = float(vx)
+    st.session_state.v_y = float(vy)
+    st.session_state.v_z = float(vz)
+    st.session_state.k_val = float(k)
 
-            pad = 12
-            inner_pad = 4
-            fw = size[0] + 2 * (pad + inner_pad)
-            fh = size[1] + 2 * (pad + inner_pad)
-            canvas = Image.new("RGB", (fw, fh), _hex_to_rgb(member["frame_color"]))
-            draw = ImageDraw.Draw(canvas)
-            draw.rectangle(
-                [pad, pad, fw - pad - 1, fh - pad - 1],
-                fill=(255, 255, 255),
-            )
-            canvas.paste(photo, (pad + inner_pad, pad + inner_pad))
-            return canvas
-        except Exception:
-            continue
+def set_tr_preset(rot, sx, sy, ref, shx, shy, tx, ty):
+    st.session_state.tr_rot = int(rot)
+    st.session_state.tr_sx = float(sx)
+    st.session_state.tr_sy = float(sy)
+    st.session_state.tr_ref = ref
+    st.session_state.tr_shx = float(shx)
+    st.session_state.tr_shy = float(shy)
+    st.session_state.tr_tx = int(tx)
+    st.session_state.tr_ty = int(ty)
 
-    return None
+# ==============================================================================
+# SIDEBAR NAVIGATION (3 MENUS)
+# ==============================================================================
+with st.sidebar:
+    st.markdown("### 📐 Final Project")
+    st.caption("GROUP 8 · IE CLASS 2 · LINEAR ALGEBRA")
+    st.markdown("---")
 
-
-def fmt_scalar(value: float) -> str:
-    val = float(value)
-    if abs(val) < 1e-12:
-        val = 0.0
-    return f"{val:.4g}"
-
-
-def fmt_vec_latex(vec: np.ndarray) -> str:
-    entries = r"\\".join(fmt_scalar(c) for c in vec)
-    return r"\begin{bmatrix}" + entries + r"\end{bmatrix}"
-
-
-def fmt_mat_latex(mat: np.ndarray) -> str:
-    rows = [" & ".join(fmt_scalar(c) for c in row) for row in mat]
-    return r"\begin{bmatrix}" + r"\\".join(rows) + r"\end{bmatrix}"
-
-
-# =====================================================================
-# Shared Plotting Engine (Plotly 2D & 3D)
-# =====================================================================
-def make_vector_trace(
-    label: str, tip, color: str, tail=None, dash: str = "solid", width: int = 3
-) -> dict:
-    tip_arr = np.asarray(tip, dtype=float)
-    tail_arr = np.zeros_like(tip_arr) if tail is None else np.asarray(tail, dtype=float)
-    return dict(
-        label=label, tail=tail_arr, tip=tip_arr, color=color, dash=dash, width=width
-    )
-
-
-def hex_to_rgba(hex_color: str, alpha: float) -> str:
-    h = hex_color.lstrip("#")
-    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
-    return f"rgba({r},{g},{b},{alpha})"
-
-
-def compute_axis_bound(vectors, polygons, arcs) -> float:
-    coords = []
-    for vec in vectors:
-        coords.extend([vec["tail"], vec["tip"]])
-    for poly_pts, _, _ in polygons:
-        coords.extend(list(poly_pts))
-    for arc_pts, _, _, _ in arcs:
-        coords.extend(list(arc_pts))
-    peak = max((float(np.max(np.abs(pt))) for pt in coords), default=1.0)
-    return max(peak, 1.5) * 1.25
-
-
-def sample_angle_arc(u: np.ndarray, v: np.ndarray, radius: float, steps: int = 44):
-    nu, nv = np.linalg.norm(u), np.linalg.norm(v)
-    if nu < EPS or nv < EPS:
-        return None
-    eu, ev = u / nu, v / nv
-    theta = math.acos(float(np.clip(eu @ ev, -1.0, 1.0)))
-    if theta < 1e-6 or abs(theta - math.pi) < 1e-6:
-        return None
-    pts = [
-        (math.sin((1 - s) * theta) * eu + math.sin(s * theta) * ev) / math.sin(theta)
-        for s in np.linspace(0, 1, steps)
+    nav_items = [
+        ("team", "👥  1. Team Profile"),
+        ("vectors", "📊  2. Vector Operations (2D & 3D)"),
+        ("transform", "🖼️  3. Image Transformations")
     ]
-    return radius * np.array(pts)
-
-
-def build_2d_figure(vectors, polygons=(), arcs=()) -> go.Figure:
-    bound = compute_axis_bound(vectors, polygons, arcs)
-    fig = go.Figure()
-    for pts, label, color in polygons:
-        closed = np.vstack([pts, pts[:1]])
-        fig.add_trace(
-            go.Scatter(
-                x=closed[:, 0],
-                y=closed[:, 1],
-                mode="lines",
-                fill="toself",
-                fillcolor=hex_to_rgba(color, 0.16),
-                line=dict(color=color, width=1.4, dash="dot"),
-                name=label,
-                hoverinfo="skip",
-            )
-        )
-    for pts, label, color, dash in arcs:
-        fig.add_trace(
-            go.Scatter(
-                x=pts[:, 0],
-                y=pts[:, 1],
-                mode="lines",
-                line=dict(color=color, width=2.2, dash=dash),
-                name=label,
-                hoverinfo="skip",
-            )
-        )
-    for vec in vectors:
-        tail, tip = vec["tail"], vec["tip"]
-        fig.add_trace(
-            go.Scatter(
-                x=[tail[0], tip[0]],
-                y=[tail[1], tip[1]],
-                mode="lines",
-                line=dict(color=vec["color"], width=vec["width"], dash=vec["dash"]),
-                name=vec["label"],
-                hovertemplate=(
-                    f"{vec['label']}<br>({tip[0]:.3g}, {tip[1]:.3g})<extra></extra>"
-                ),
-            )
-        )
-        if np.linalg.norm(tip - tail) > EPS:
-            fig.add_annotation(
-                x=tip[0],
-                y=tip[1],
-                ax=tail[0],
-                ay=tail[1],
-                xref="x",
-                yref="y",
-                axref="x",
-                ayref="y",
-                text="",
-                showarrow=True,
-                arrowhead=3,
-                arrowsize=1.25,
-                arrowwidth=max(vec["width"] - 0.5, 1.8),
-                arrowcolor=vec["color"],
-            )
-    fig.update_layout(
-        height=500,
-        margin=dict(l=12, r=12, t=12, b=16),
-        plot_bgcolor="#fcfbff",
-        paper_bgcolor="#fcfbff",
-        font=dict(color="#2c2838"),
-        xaxis=dict(
-            range=[-bound, bound],
-            title="x",
-            gridcolor="#e7e2f2",
-            zeroline=True,
-            zerolinecolor="#5c5670",
-            zerolinewidth=1.5,
-        ),
-        yaxis=dict(
-            range=[-bound, bound],
-            title="y",
-            gridcolor="#e7e2f2",
-            scaleanchor="x",
-            scaleratio=1,
-            zeroline=True,
-            zerolinecolor="#5c5670",
-            zerolinewidth=1.5,
-        ),
-        legend=dict(orientation="h", yanchor="top", y=-0.12, x=0),
-    )
-    return fig
-
-
-def build_3d_figure(vectors, polygons=(), arcs=()) -> go.Figure:
-    bound = compute_axis_bound(vectors, polygons, arcs)
-    fig = go.Figure()
-    for pts, label, color in polygons:
-        count = len(pts)
-        fig.add_trace(
-            go.Mesh3d(
-                x=pts[:, 0],
-                y=pts[:, 1],
-                z=pts[:, 2],
-                i=[0] * (count - 2),
-                j=list(range(1, count - 1)),
-                k=list(range(2, count)),
-                color=color,
-                opacity=0.22,
-                name=label,
-                showlegend=True,
-                hoverinfo="skip",
-            )
-        )
-        closed = np.vstack([pts, pts[:1]])
-        fig.add_trace(
-            go.Scatter3d(
-                x=closed[:, 0],
-                y=closed[:, 1],
-                z=closed[:, 2],
-                mode="lines",
-                line=dict(color=color, width=2, dash="dot"),
-                showlegend=False,
-                hoverinfo="skip",
-            )
-        )
-    for pts, label, color, dash in arcs:
-        fig.add_trace(
-            go.Scatter3d(
-                x=pts[:, 0],
-                y=pts[:, 1],
-                z=pts[:, 2],
-                mode="lines",
-                line=dict(color=color, width=4, dash=dash),
-                name=label,
-                hoverinfo="skip",
-            )
-        )
-    for vec in vectors:
-        tail, tip = vec["tail"], vec["tip"]
-        fig.add_trace(
-            go.Scatter3d(
-                x=[tail[0], tip[0]],
-                y=[tail[1], tip[1]],
-                z=[tail[2], tip[2]],
-                mode="lines",
-                line=dict(
-                    color=vec["color"], width=max(vec["width"] + 3, 5), dash=vec["dash"]
-                ),
-                name=vec["label"],
-                hovertemplate=(
-                    f"{vec['label']}<br>({tip[0]:.3g}, {tip[1]:.3g}, {tip[2]:.3g})"
-                    "<extra></extra>"
-                ),
-            )
-        )
-        delta = tip - tail
-        length = np.linalg.norm(delta)
-        if length > EPS:
-            unit = delta / length
-            fig.add_trace(
-                go.Cone(
-                    x=[tip[0]],
-                    y=[tip[1]],
-                    z=[tip[2]],
-                    u=[unit[0]],
-                    v=[unit[1]],
-                    w=[unit[2]],
-                    anchor="tip",
-                    sizemode="absolute",
-                    sizeref=bound * 0.11,
-                    showscale=False,
-                    colorscale=[[0, vec["color"]], [1, vec["color"]]],
-                    showlegend=False,
-                    hoverinfo="skip",
-                )
-            )
-    axis_cfg = dict(
-        range=[-bound, bound],
-        showbackground=True,
-        backgroundcolor="#f6f4fc",
-        gridcolor="#ddd7ed",
-        zerolinecolor="#5c5670",
-    )
-    fig.update_layout(
-        height=540,
-        margin=dict(l=0, r=0, t=0, b=0),
-        paper_bgcolor="#fcfbff",
-        font=dict(color="#2c2838"),
-        scene=dict(
-            xaxis=dict(title="x", **axis_cfg),
-            yaxis=dict(title="y", **axis_cfg),
-            zaxis=dict(title="z", **axis_cfg),
-            aspectmode="cube",
-        ),
-        legend=dict(orientation="h", yanchor="top", y=-0.02, x=0),
-    )
-    return fig
-
-
-# =====================================================================
-# MENU 1: Team Profile
-# =====================================================================
-def render_team_profile() -> None:
-    hero_col, snap_col = st.columns([1.32, 1], gap="large")
-    with hero_col:
-        st.markdown(
-            '<div class="hero-panel">'
-            '<div class="eyebrow-chip">Linear Algebra • Group 6</div>'
-            '<div class="hero-heading">Final Project: Interactive Linear Algebra App</div>'
-            '<p class="hero-copy">'
-            'Explore core Linear Algebra concepts through live computation and graphics. '
-            'Perform 2D and 3D vector operations with step-by-step LaTeX solutions, '
-            'or transform uploaded images with 3×3 homogeneous matrices, determinants, '
-            'and inverse matrix verification.'
-            '</p>'
-            '</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown('<div style="height:10px;"></div>', unsafe_allow_html=True)
-        btn_a, btn_b, _ = st.columns([1.15, 1.15, 0.7])
-        with btn_a:
-            st.button(
-                "📊 Open Vector Operations",
-                type="primary",
-                on_click=switch_view,
-                args=(MENU_VECTORS,),
-                key="hero_vec_btn",
-            )
-        with btn_b:
-            st.button(
-                "🖼️ Open Transformations",
-                on_click=switch_view,
-                args=(MENU_TRANSFORMS,),
-                key="hero_mat_btn",
-            )
-
-    with snap_col:
-        st.markdown(
-            '<div class="snapshot-card">'
-            '<div class="snapshot-heading">Workspace Modules</div>'
-            '<div class="snapshot-item">'
-            '<div class="snapshot-title">📊 Vector Operations (2D & 3D)</div>'
-            '<p class="snapshot-desc">Addition, subtraction, scalar multiplication, dot & cross product, magnitude, angle, and projection with basis toggles.</p>'
-            '</div>'
-            '<div class="snapshot-item alt">'
-            '<div class="snapshot-title">🖼️ Image Transformations</div>'
-            '<p class="snapshot-desc">Rotation, scaling, reflection, shearing, and translation with symbolic & numeric matrices, inverse M⁻¹, and PNG/JPEG export.</p>'
-            '</div>'
-            '<div class="stat-strip">'
-            '<div class="stat-pill"><div class="stat-num">8</div><div class="stat-lbl">Vector Ops</div></div>'
-            '<div class="stat-pill"><div class="stat-num">5</div><div class="stat-lbl">Transforms</div></div>'
-            '<div class="stat-pill"><div class="stat-num">3</div><div class="stat-lbl">Members</div></div>'
-            '</div>'
-            '</div>',
-            unsafe_allow_html=True,
+    for page_key, page_label in nav_items:
+        btn_type = "primary" if st.session_state.active_page == page_key else "secondary"
+        st.button(
+            page_label,
+            key=f"nav_{page_key}",
+            type=btn_type,
+            on_click=go_to_page,
+            args=(page_key,)
         )
 
-    st.markdown('<div class="section-bar">Group 6 Team Members</div>', unsafe_allow_html=True)
-    all_files = _list_repo_files()
-    cols = st.columns(3, gap="medium")
+    st.markdown("---")
+    st.markdown("**Class:** `IE Class 2`")
+    st.markdown("**Group:** `Group 8 — Final Project`")
+    st.markdown("**Modules:** `3 Interactive Menus`")
 
-    for idx, (col, member) in enumerate(zip(cols, TEAM_MEMBERS), start=1):
-        framed_img = _load_framed_photo(member, idx, all_files)
-        with col:
-            if framed_img is not None:
-                st.image(framed_img)
-            else:
-                st.markdown(
-                    f'<div class="portrait-mat" style="background:{member["frame_color"]};">'
-                    f'<div class="portrait-fallback" style="background:{member["tint_bg"]};color:{member["ink"]};">'
-                    f'{member["monogram"]}'
-                    f'</div></div>',
-                    unsafe_allow_html=True,
-                )
-            st.markdown(
-                f'<div class="team-card" style="border-color:{member["frame_color"]};">'
-                f'<div class="member-tag" style="background:{member["tint_bg"]};color:{member["ink"]};border:1px solid {member["frame_color"]};">{member["tag"]}</div>'
-                f'<div class="member-fullname">{member["full_name"]}</div>'
-                f'<div class="member-sid">SID: {member["sid"]}</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
+# ==============================================================================
+# MENU 1: TEAM PROFILE & QUICK MODULE NAVIGATION
+# ==============================================================================
+if st.session_state.active_page == "team":
+    st.markdown("""
+    <div class="hero-box">
+        <div class="hero-pill">MENU 01 // GROUP 8 · IE CLASS 2</div>
+        <h1 class="hero-title">Final Project — Team Profile</h1>
+        <p class="hero-desc">Linear Algebra Final Project featuring interactive 2D/3D vector operations, geometric visualizations, and 2D matrix image transformations.</p>
+    </div>
+    """, unsafe_allow_html=True)
 
+    cols = st.columns(3)
+    for idx, member in enumerate(TEAM_MEMBERS):
+        with cols[idx]:
+            st.markdown(f"""
+            <div class="member-card">
+                <img src="{member['Photo']}" class="member-photo" style="object-position: {member['PhotoPos']};" alt="{member['Name']}"/>
+                <div>
+                    <span class="member-badge" style="background:{member['BadgeBg']}; color:{member['BadgeColor']};">MEMBER 0{idx+1}</span>
+                </div>
+                <div class="member-name">{member['Name']}</div>
+                <div class="member-id">SID · {member['ID']}</div>
+                <div class="member-role">{member['Role']}</div>
+            </div>
+            """, unsafe_allow_html=True)
 
-# =====================================================================
-# MENU 2: Vector Operations (2D & 3D)
-# =====================================================================
-OP_ADD = "Addition (a + b)"
-OP_SUB = "Subtraction (a − b)"
-OP_SCALE = "Scalar Multiplication (k · a)"
-OP_DOT = "Dot Product (a · b)"
-OP_CROSS = "Cross Product (a × b) — 3D"
-OP_NORM = "Magnitude & Unit Vector (‖a‖)"
-OP_ANGLE = "Angle Between Vectors (θ)"
-OP_PROJ = "Vector Projection (proj_b a)"
+    st.markdown("---")
+    st.subheader("🚀 Explore Interactive Modules")
 
-VECTOR_OPS = [OP_ADD, OP_SUB, OP_SCALE, OP_DOT, OP_CROSS, OP_NORM, OP_ANGLE, OP_PROJ]
-NEEDS_SECOND_VECTOR = {OP_ADD, OP_SUB, OP_DOT, OP_CROSS, OP_ANGLE, OP_PROJ}
-
-
-def input_vector_row(label: str, dim: int, defaults: list[float]) -> np.ndarray:
-    st.markdown(f"**Vector {label}**")
-    axes = ["x", "y", "z"]
-    cols = st.columns(dim)
-    values = [
-        cols[i].number_input(
-            f"{label}_{axes[i]}",
-            value=float(defaults[i]),
-            step=0.5,
-            key=f"vec_input_{label}_{i}",
+    nav_c1, nav_c2 = st.columns(2)
+    with nav_c1:
+        st.markdown("""
+        <div class="nav-card" style="border-left: 5px solid #2563EB;">
+            <span class="nav-card-badge" style="background:#DBEAFE; color:#1D4ED8;">MENU 02</span>
+            <div class="nav-card-title">📊 Vector Operations & Visualization (2D & 3D)</div>
+            <p class="nav-card-desc">Compute addition, subtraction, scalar multiplication, dot product, angle, projection, and cross product with interactive 2D & 3D Plotly charts.</p>
+        </div>
+        """, unsafe_allow_html=True)
+        st.button(
+            "Open Menu 2 — Vector Operations →",
+            key="home_go_vectors",
+            type="primary",
+            use_container_width=True,
+            on_click=go_to_page,
+            args=("vectors",)
         )
-        for i in range(dim)
-    ]
-    return np.array(values, dtype=float)
 
+    with nav_c2:
+        st.markdown("""
+        <div class="nav-card" style="border-left: 5px solid #0D9488;">
+            <span class="nav-card-badge" style="background:#CCFBF1; color:#0F766E;">MENU 03</span>
+            <div class="nav-card-title">🖼️ Image Transformations (2D Matrix)</div>
+            <p class="nav-card-desc">Upload any photo and apply Rotation, Scaling, Reflection, Shearing, and Translation with live parameters, 3×3 matrices, inverse T⁻¹, and basis plot.</p>
+        </div>
+        """, unsafe_allow_html=True)
+        st.button(
+            "Open Menu 3 — Image Transformations →",
+            key="home_go_transform",
+            type="primary",
+            use_container_width=True,
+            on_click=go_to_page,
+            args=("transform",)
+        )
 
-def render_vector_operations() -> None:
-    st.markdown("### 📊 Vector Operations (2D & 3D)")
-    st.caption(
-        "Adjust vector components, toggle standard basis vectors, and review exact LaTeX derivations alongside the interactive plot."
-    )
+# ==============================================================================
+# MENU 2: VECTOR OPERATIONS & VISUALIZATION (2D & 3D)
+# ==============================================================================
+elif st.session_state.active_page == "vectors":
+    st.markdown("""
+    <div class="hero-box">
+        <div class="hero-pill">MENU 02 // VECTOR CALCULATOR & PLOTTER</div>
+        <h1 class="hero-title">Vector Operations & Visualization (2D / 3D)</h1>
+        <p class="hero-desc">Compute vector addition, subtraction, scalar multiplication, dot product, angle, projection, and cross product with interactive 2D and 3D plots.</p>
+    </div>
+    """, unsafe_allow_html=True)
 
-    ctrl1, ctrl2, ctrl3 = st.columns([2, 1.1, 1.1])
-    with ctrl1:
-        operation = st.selectbox("Select Operation", VECTOR_OPS)
-    two_vecs = operation in NEEDS_SECOND_VECTOR
+    mode_col, preset_col = st.columns([1.2, 2.2])
+    with mode_col:
+        dim_mode = st.radio(
+            "Coordinate Space:",
+            ["2D Space (ℝ²)", "3D Space (ℝ³)"],
+            horizontal=True
+        )
+    is_3d = dim_mode.startswith("3D")
 
-    with ctrl2:
-        if operation == OP_CROSS:
-            dim = 3
-            st.markdown("**Dimension**")
-            st.caption("Locked to 3D (ℝ³) for cross product.")
-        else:
-            dim_choice = st.radio(
-                "Dimension", ["2D Space", "3D Space"], horizontal=True
-            )
-            dim = 3 if dim_choice == "3D Space" else 2
-    with ctrl3:
-        st.markdown("**Canvas Aids**")
-        show_basis = st.checkbox("Show basis (î, ĵ, k̂)", value=True)
+    with preset_col:
+        st.write("**Quick Vector Examples:**")
+        vp1, vp2, vp3 = st.columns(3)
+        vp1.button("Default", on_click=set_vec_preset, args=(3, 2, 1.5, 1, 4, 2, 1.5), use_container_width=True)
+        vp2.button("Orthogonal (90°)", on_click=set_vec_preset, args=(4, 0, 0, 0, 4, 0, 1.5), use_container_width=True)
+        vp3.button("Parallel (0°)", on_click=set_vec_preset, args=(2, 1, 1, 4, 2, 2, -1.0), use_container_width=True)
 
-    in_left, in_right = st.columns(2, gap="large")
-    with in_left:
-        a = input_vector_row("a", dim, [3.0, 2.0, 1.0])
-    with in_right:
-        if two_vecs:
-            b = input_vector_row("b", dim, [1.0, 4.0, 2.0])
-            k_val = None
-        elif operation == OP_SCALE:
-            b = None
-            st.markdown("**Scalar Multiplier**")
-            k_val = st.number_input("Scalar k", value=2.0, step=0.5)
-        else:
-            b = None
-            k_val = None
-            st.info("Single-vector operation: adjust components of vector **a** on the left.")
+    in_c1, in_c2, in_c3 = st.columns([1.2, 1.2, 0.8])
+    with in_c1:
+        st.markdown("**Vector u** (Ocean Blue)")
+        uc = st.columns(3 if is_3d else 2)
+        ux = uc[0].number_input("uₓ", step=0.5, key="u_x")
+        uy = uc[1].number_input("uᵧ", step=0.5, key="u_y")
+        uz = uc[2].number_input("u_z", step=0.5, key="u_z") if is_3d else 0.0
 
-    st.divider()
+    with in_c2:
+        st.markdown("**Vector v** (Teal)")
+        vc = st.columns(3 if is_3d else 2)
+        vx = vc[0].number_input("vₓ", step=0.5, key="v_x")
+        vy = vc[1].number_input("vᵧ", step=0.5, key="v_y")
+        vz = vc[2].number_input("v_z", step=0.5, key="v_z") if is_3d else 0.0
 
-    plot_col, calc_col = st.columns([1.42, 1.05], gap="large")
-    vectors: list[dict] = []
-    polygons: list[tuple] = []
-    arcs: list[tuple] = []
+    with in_c3:
+        st.markdown("**Scalar Multiplier (k)**")
+        k_val = st.number_input("k (for k·u)", step=0.5, key="k_val")
 
-    if show_basis:
-        basis_defs = [("î", [1, 0, 0], SLATE), ("ĵ", [0, 1, 0], SLATE)]
-        if dim == 3:
-            basis_defs.append(("k̂", [0, 0, 1], SLATE))
-        for b_label, b_raw, b_col in basis_defs:
-            vectors.append(
-                make_vector_trace(
-                    b_label, b_raw[:dim], b_col, dash="dot", width=2
-                )
-            )
+    u = np.array([ux, uy, uz], dtype=float) if is_3d else np.array([ux, uy], dtype=float)
+    v = np.array([vx, vy, vz], dtype=float) if is_3d else np.array([vx, vy], dtype=float)
 
-    with calc_col:
-        st.subheader("Step-by-Step Solution")
-        warning_text = None
+    u_unit, norm_u = safe_unit(u)
+    v_unit, norm_v = safe_unit(v)
+    u_plus_v = u + v
+    u_minus_v = u - v
+    ku = k_val * u
+    dot_uv = float(np.dot(u, v))
+    dist_uv = float(np.linalg.norm(u - v))
 
-        if operation == OP_ADD:
-            res = a + b
-            st.latex(
-                r"\mathbf{a}+\mathbf{b}="
-                + fmt_vec_latex(a)
-                + "+"
-                + fmt_vec_latex(b)
-                + "="
-                + fmt_vec_latex(res)
-            )
-            m1, m2 = st.columns(2)
-            m1.metric("‖a + b‖", fmt_scalar(np.linalg.norm(res)))
-            m2.metric("‖a‖ + ‖b‖", fmt_scalar(np.linalg.norm(a) + np.linalg.norm(b)))
-            st.caption("Parallelogram rule: tip-to-tail addition gives the main diagonal.")
-            vectors.extend(
-                [
-                    make_vector_trace("a", a, LAVENDER),
-                    make_vector_trace("b", b, PEACH),
-                    make_vector_trace("b (shifted)", b, PEACH, tail=a, dash="dash", width=2),
-                    make_vector_trace("a (shifted)", a, LAVENDER, tail=b, dash="dash", width=2),
-                    make_vector_trace("a + b", res, MINT, width=4),
-                ]
-            )
-            polygons.append(
-                (np.array([np.zeros(dim), a, res, b]), "Parallelogram Span", LAVENDER)
-            )
+    if norm_u > 1e-12 and norm_v > 1e-12:
+        cos_theta = float(np.clip(dot_uv / (norm_u * norm_v), -1.0, 1.0))
+        theta_rad = float(np.arccos(cos_theta))
+        theta_deg = float(np.degrees(theta_rad))
+    else:
+        cos_theta, theta_rad, theta_deg = 0.0, 0.0, 0.0
 
-        elif operation == OP_SUB:
-            res = a - b
-            st.latex(
-                r"\mathbf{a}-\mathbf{b}="
-                + fmt_vec_latex(a)
-                + "-"
-                + fmt_vec_latex(b)
-                + "="
-                + fmt_vec_latex(res)
-            )
-            st.metric("Distance ‖a − b‖", fmt_scalar(np.linalg.norm(res)))
-            st.caption("Geometrically, a − b points from the tip of b to the tip of a.")
-            vectors.extend(
-                [
-                    make_vector_trace("a", a, LAVENDER),
-                    make_vector_trace("b", b, PEACH),
-                    make_vector_trace("a − b (origin)", res, MINT, width=4),
-                    make_vector_trace("a − b (b → a)", res, MINT, tail=b, dash="dash", width=3),
-                ]
-            )
+    if norm_v > 1e-12:
+        proj_scalar = dot_uv / (norm_v ** 2)
+        proj_uv = proj_scalar * v
+    else:
+        proj_scalar = 0.0
+        proj_uv = np.zeros_like(v)
 
-        elif operation == OP_SCALE:
-            res = k_val * a
-            st.latex(
-                r"k\mathbf{a}="
-                + fmt_scalar(k_val)
-                + fmt_vec_latex(a)
-                + "="
-                + fmt_vec_latex(res)
-            )
-            m1, m2 = st.columns(2)
-            m1.metric("‖a‖", fmt_scalar(np.linalg.norm(a)))
-            m2.metric("‖k·a‖", fmt_scalar(np.linalg.norm(res)))
-            if abs(k_val) < EPS:
-                st.caption("Multiplying by zero collapses the vector to the origin.")
-            else:
-                direction = "same direction" if k_val > 0 else "opposite direction"
-                stretch = (
-                    "stretched"
-                    if abs(k_val) > 1
-                    else ("compressed" if abs(k_val) < 1 else "unchanged length")
-                )
-                st.caption(
-                    f"Result keeps the {direction} and is {stretch} (scale factor |k| = {fmt_scalar(abs(k_val))})."
-                )
-            vectors.extend(
-                [
-                    make_vector_trace("a", a, LAVENDER),
-                    make_vector_trace(f"{fmt_scalar(k_val)}·a", res, MINT, width=4),
-                ]
-            )
+    if is_3d:
+        cross_uv = np.cross(u, v)
+        area_para = float(np.linalg.norm(cross_uv))
+    else:
+        det_2d = float(u[0] * v[1] - u[1] * v[0])
+        area_para = abs(det_2d)
 
-        elif operation == OP_DOT:
-            dot_val = float(a @ b)
-            terms = " + ".join(f"({fmt_scalar(x)})({fmt_scalar(y)})" for x, y in zip(a, b))
-            st.latex(r"\mathbf{a}\cdot\mathbf{b}=" + terms + "=" + fmt_scalar(dot_val))
-            st.metric("Scalar Product (a · b)", fmt_scalar(dot_val))
-            if abs(dot_val) < 1e-9:
-                badge_bg, badge_fg, badge_txt = "#ecfaf6", MINT, "Orthogonal (90°)"
-            elif dot_val > 0:
-                badge_bg, badge_fg, badge_txt = "#f4efff", DEEP_LAVENDER, "Acute Angle (< 90°)"
-            else:
-                badge_bg, badge_fg, badge_txt = "#fff1ed", PEACH, "Obtuse Angle (> 90°)"
-            st.markdown(
-                f'<span class="status-badge" style="background:{badge_bg};color:{badge_fg};">'
-                f'{badge_txt}</span>',
-                unsafe_allow_html=True,
-            )
-            vectors.extend(
-                [make_vector_trace("a", a, LAVENDER), make_vector_trace("b", b, PEACH)]
-            )
-            if np.linalg.norm(b) > EPS:
-                proj = (dot_val / float(b @ b)) * b
-                vectors.append(
-                    make_vector_trace("proj_b(a)", proj, MINT, dash="dash", width=3)
-                )
-                arc_pts = sample_angle_arc(
-                    a, b, 0.32 * min(np.linalg.norm(a), np.linalg.norm(b))
-                )
-                if arc_pts is not None:
-                    arcs.append((arc_pts, "Angle θ", PLUM, "solid"))
+    st.markdown("**Display on Graph:**")
+    tg_cols = st.columns(5 if is_3d else 4)
+    show_add = tg_cols[0].checkbox("u + v (Parallelogram)", value=True)
+    show_sub = tg_cols[1].checkbox("u − v", value=False)
+    show_ku = tg_cols[2].checkbox("k · u", value=False)
+    show_proj = tg_cols[3].checkbox("projᵥ(u)", value=True)
+    show_cross = tg_cols[4].checkbox("u × v (Normal)", value=True) if is_3d else False
 
-        elif operation == OP_CROSS:
-            res = np.cross(a, b)
-            det_rows = [
-                r"\mathbf{i}&\mathbf{j}&\mathbf{k}",
-                " & ".join(fmt_scalar(x) for x in a),
-                " & ".join(fmt_scalar(x) for x in b),
-            ]
-            det_tex = r"\begin{vmatrix}" + r"\\".join(det_rows) + r"\end{vmatrix}"
-            st.latex(r"\mathbf{a}\times\mathbf{b}=" + det_tex + "=" + fmt_vec_latex(res))
-            m1, m2 = st.columns(2)
-            m1.metric("Parallelogram Area ‖a×b‖", fmt_scalar(np.linalg.norm(res)))
-            m2.metric("Check (a×b)·a ; ·b", f"{fmt_scalar(res @ a)} ; {fmt_scalar(res @ b)}")
-            if np.linalg.norm(res) < EPS:
-                st.caption("Zero vector result: a and b are parallel (or one is zero).")
-            else:
-                st.caption(
-                    "Normal vector follows the right-hand rule and is perpendicular to both a and b."
-                )
-            vectors.extend(
-                [
-                    make_vector_trace("a", a, LAVENDER),
-                    make_vector_trace("b", b, PEACH),
-                    make_vector_trace("a × b", res, MINT, width=4),
-                ]
-            )
-            polygons.append(
-                (np.array([np.zeros(3), a, a + b, b]), "Spanned Plane", LAVENDER)
-            )
-
-        elif operation == OP_NORM:
-            mag = float(np.linalg.norm(a))
-            sq_terms = " + ".join(f"({fmt_scalar(x)})^2" for x in a)
-            st.latex(r"\|\mathbf{a}\|=\sqrt{" + sq_terms + "}=" + fmt_scalar(mag))
-            st.metric("Euclidean Length ‖a‖", fmt_scalar(mag))
-            vectors.append(make_vector_trace("a", a, LAVENDER, width=4))
-            if mag > EPS:
-                unit_a = a / mag
-                st.latex(
-                    r"\hat{\mathbf{a}}=\frac{\mathbf{a}}{\|\mathbf{a}\|}="
-                    + fmt_vec_latex(unit_a)
-                )
-                vectors.append(
-                    make_vector_trace("unit vector â", unit_a, MINT, dash="dash", width=3)
-                )
-                if dim == 2:
-                    t = np.linspace(0, 2 * math.pi, 180)
-                    circle = np.column_stack([mag * np.cos(t), mag * np.sin(t)])
-                    arcs.append((circle, "Radius ‖a‖", SLATE, "dot"))
-            else:
-                st.caption("Zero vector has no defined unit direction.")
-
-        elif operation == OP_ANGLE:
-            na, nb = float(np.linalg.norm(a)), float(np.linalg.norm(b))
-            vectors.extend(
-                [make_vector_trace("a", a, LAVENDER), make_vector_trace("b", b, PEACH)]
-            )
-            if na < EPS or nb < EPS:
-                warning_text = "Angle is undefined when either vector is the zero vector."
-            else:
-                dot_val = float(a @ b)
-                cos_val = float(np.clip(dot_val / (na * nb), -1.0, 1.0))
-                theta = math.acos(cos_val)
-                st.latex(
-                    r"\cos\theta=\frac{\mathbf{a}\cdot\mathbf{b}}{\|\mathbf{a}\|\,\|\mathbf{b}\|}=\frac{"
-                    + fmt_scalar(dot_val)
-                    + "}{"
-                    + fmt_scalar(na)
-                    + r"\cdot "
-                    + fmt_scalar(nb)
-                    + f"}}={cos_val:.4f}"
-                )
-                st.latex(
-                    rf"\theta=\arccos({cos_val:.4f})={math.degrees(theta):.2f}^\circ"
-                )
-                m1, m2 = st.columns(2)
-                m1.metric("Angle (Degrees)", f"{math.degrees(theta):.2f}°")
-                m2.metric("Angle (Radians)", f"{theta:.4f}")
-                arc_pts = sample_angle_arc(a, b, 0.36 * min(na, nb))
-                if arc_pts is not None:
-                    arcs.append((arc_pts, "Angle θ", PLUM, "solid"))
-
-        elif operation == OP_PROJ:
-            vectors.extend(
-                [make_vector_trace("a", a, LAVENDER), make_vector_trace("b", b, PEACH)]
-            )
-            bb = float(b @ b)
-            if bb < EPS:
-                warning_text = "Projection onto the zero vector is undefined."
-            else:
-                dot_val = float(a @ b)
-                proj = (dot_val / bb) * b
-                perp = a - proj
-                st.latex(
-                    r"\mathrm{proj}_{\mathbf{b}}\mathbf{a}=\frac{\mathbf{a}\cdot\mathbf{b}}{\mathbf{b}\cdot\mathbf{b}}\mathbf{b}=\frac{"
-                    + fmt_scalar(dot_val)
-                    + "}{"
-                    + fmt_scalar(bb)
-                    + "}"
-                    + fmt_vec_latex(b)
-                    + "="
-                    + fmt_vec_latex(proj)
-                )
-                st.metric("Scalar Component comp_b(a)", fmt_scalar(dot_val / math.sqrt(bb)))
-                st.latex(
-                    r"\mathbf{a}_{\perp}=\mathbf{a}-\mathrm{proj}_{\mathbf{b}}\mathbf{a}="
-                    + fmt_vec_latex(perp)
-                )
-                vectors.extend(
-                    [
-                        make_vector_trace("proj_b(a)", proj, MINT, width=4),
-                        make_vector_trace("orthogonal a⊥", perp, PLUM, tail=proj, dash="dash", width=3),
-                    ]
-                )
-
-        if warning_text:
-            st.warning(warning_text)
+    plot_col, calc_col = st.columns([1.35, 1.05])
 
     with plot_col:
-        st.subheader(f"Interactive {dim}D Plot")
-        fig = (
-            build_2d_figure(vectors, polygons, arcs)
-            if dim == 2
-            else build_3d_figure(vectors, polygons, arcs)
-        )
-        st.plotly_chart(fig, theme=None)
-        if dim == 3:
-            st.caption("Drag to orbit, scroll to zoom, and double-click to reset view.")
+        if not is_3d:
+            all_pts = [np.array([0.0, 0.0]), u, v]
+            if show_add:
+                all_pts.append(u_plus_v)
+            if show_sub:
+                all_pts.append(u_minus_v)
+            if show_ku:
+                all_pts.append(ku)
+            if show_proj:
+                all_pts.append(proj_uv)
+            max_abs = max(float(np.max(np.abs(np.vstack(all_pts)))), 3.0) * 1.28
 
+            fig = go.Figure()
+            if show_add:
+                fig.add_trace(go.Scatter(
+                    x=[u[0], u_plus_v[0], v[0]],
+                    y=[u[1], u_plus_v[1], v[1]],
+                    mode="lines", showlegend=False,
+                    line=dict(color="#94A3B8", width=1.6, dash="dot")
+                ))
+            if show_proj and norm_v > 1e-12:
+                fig.add_trace(go.Scatter(
+                    x=[u[0], proj_uv[0]], y=[u[1], proj_uv[1]],
+                    mode="lines", showlegend=False,
+                    line=dict(color="#D97706", width=1.6, dash="dash")
+                ))
 
-# =====================================================================
-# MENU 3: Image Transformations
-# =====================================================================
-def generate_sample_image(width: int = 440, height: int = 320) -> Image.Image:
-    """Create a pastel asymmetric sample image so rotation/reflection are clear."""
-    canvas = Image.new("RGBA", (width, height), (245, 241, 255, 255))
-    draw = ImageDraw.Draw(canvas)
+            add_2d_vector(fig, 0, 0, u[0], u[1], "u", "#1D4ED8", width=3.5)
+            add_2d_vector(fig, 0, 0, v[0], v[1], "v", "#0D9488", width=3.5)
+            if show_add:
+                add_2d_vector(fig, 0, 0, u_plus_v[0], u_plus_v[1], "u + v", "#4F46E5", width=3)
+            if show_sub:
+                add_2d_vector(fig, 0, 0, u_minus_v[0], u_minus_v[1], "u − v", "#E11D48", dash="dash", width=2.5)
+            if show_ku:
+                add_2d_vector(fig, 0, 0, ku[0], ku[1], f"{fmt(k_val, 1)}u", "#0284C7", dash="dashdot", width=2.5)
+            if show_proj and norm_v > 1e-12:
+                add_2d_vector(fig, 0, 0, proj_uv[0], proj_uv[1], "projᵥ(u)", "#D97706", width=3)
 
-    for gx in range(0, width, 40):
-        draw.line([(gx, 0), (gx, height)], fill=(224, 217, 242, 255), width=1)
-    for gy in range(0, height, 40):
-        draw.line([(0, gy), (width, gy)], fill=(224, 217, 242, 255), width=1)
-
-    # Asymmetric letter "F" + geometric accents
-    draw.rectangle([155, 56, 200, 260], fill=(123, 97, 184, 255))
-    draw.rectangle([155, 56, 330, 102], fill=(123, 97, 184, 255))
-    draw.rectangle([155, 138, 286, 180], fill=(52, 148, 126, 255))
-
-    draw.ellipse([22, 22, 58, 58], fill=(217, 122, 99, 255))
-    draw.rectangle([0, 0, width - 1, height - 1], outline=(123, 97, 184, 255), width=5)
-    draw.text((22, height - 28), "SAMPLE", fill=(88, 66, 144, 255))
-    return canvas
-
-
-def build_transform_matrix(kind: str, w: int, h: int):
-    """Render parameter controls and return (3x3 matrix, summary dict, symbolic LaTeX)."""
-    if kind == "Rotation":
-        angle = st.slider("Rotation Angle θ (degrees, CCW)", -360, 360, 40)
-        rad = math.radians(angle)
-        cos_a, sin_a = math.cos(rad), math.sin(rad)
-        mat = np.array([[cos_a, -sin_a, 0.0], [sin_a, cos_a, 0.0], [0.0, 0.0, 1.0]])
-        sym = r"\begin{bmatrix}\cos\theta & -\sin\theta & 0 \\ \sin\theta & \cos\theta & 0 \\ 0 & 0 & 1\end{bmatrix}"
-        return mat, {"Angle θ": f"{angle}°"}, sym
-
-    if kind == "Scaling":
-        lock_ratio = st.checkbox("Lock aspect ratio (sx = sy)", value=True)
-        sx = st.slider("Horizontal Scale (sx)", 0.2, 3.0, 1.4, 0.1)
-        sy = sx if lock_ratio else st.slider("Vertical Scale (sy)", 0.2, 3.0, 1.0, 0.1)
-        mat = np.array([[sx, 0.0, 0.0], [0.0, sy, 0.0], [0.0, 0.0, 1.0]])
-        sym = r"\begin{bmatrix}s_x & 0 & 0 \\ 0 & s_y & 0 \\ 0 & 0 & 1\end{bmatrix}"
-        return mat, {"sx": sx, "sy": sy}, sym
-
-    if kind == "Reflection":
-        axes_map = {
-            "Across X-axis (y → −y)": (
-                np.array([[1.0, 0.0], [0.0, -1.0]]),
-                r"\begin{bmatrix}1 & 0 & 0 \\ 0 & -1 & 0 \\ 0 & 0 & 1\end{bmatrix}",
-            ),
-            "Across Y-axis (x → −x)": (
-                np.array([[-1.0, 0.0], [0.0, 1.0]]),
-                r"\begin{bmatrix}-1 & 0 & 0 \\ 0 & 1 & 0 \\ 0 & 0 & 1\end{bmatrix}",
-            ),
-            "Across line y = x": (
-                np.array([[0.0, 1.0], [1.0, 0.0]]),
-                r"\begin{bmatrix}0 & 1 & 0 \\ 1 & 0 & 0 \\ 0 & 0 & 1\end{bmatrix}",
-            ),
-            "Across line y = −x": (
-                np.array([[0.0, -1.0], [-1.0, 0.0]]),
-                r"\begin{bmatrix}0 & -1 & 0 \\ -1 & 0 & 0 \\ 0 & 0 & 1\end{bmatrix}",
-            ),
-            "Through Center Origin": (
-                np.array([[-1.0, 0.0], [0.0, -1.0]]),
-                r"\begin{bmatrix}-1 & 0 & 0 \\ 0 & -1 & 0 \\ 0 & 0 & 1\end{bmatrix}",
-            ),
-            "Across Custom Line at Angle α": (
-                None,
-                r"\begin{bmatrix}\cos 2\alpha & \sin 2\alpha & 0 \\ \sin 2\alpha & -\cos 2\alpha & 0 \\ 0 & 0 & 1\end{bmatrix}",
-            ),
-        }
-        chosen = st.selectbox("Reflection Axis", list(axes_map.keys()))
-        linear_block, sym = axes_map[chosen]
-        meta = {"Axis": chosen}
-        if linear_block is None:
-            alpha = st.slider("Line Angle α (degrees)", -180, 180, 30)
-            t = math.radians(2 * alpha)
-            linear_block = np.array(
-                [[math.cos(t), math.sin(t)], [math.sin(t), -math.cos(t)]]
+            fig.update_layout(
+                title="2D Vector Space Plot (ℝ²)",
+                paper_bgcolor="#FFFFFF", plot_bgcolor="#F8FAFC",
+                font=dict(family="Inter", color="#0F172A"),
+                xaxis=dict(range=[-max_abs, max_abs], zeroline=True, zerolinecolor="#64748B", zerolinewidth=1.5, gridcolor="#E2E8F0", title="X"),
+                yaxis=dict(range=[-max_abs, max_abs], zeroline=True, zerolinecolor="#64748B", zerolinewidth=1.5, gridcolor="#E2E8F0", title="Y", scaleanchor="x", scaleratio=1),
+                height=470, margin=dict(l=20, r=20, t=48, b=20),
+                legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1)
             )
-            meta["α"] = f"{alpha}°"
-        mat = np.eye(3)
-        mat[:2, :2] = linear_block
-        return mat, meta, sym
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            all_pts = [np.array([0.0, 0.0, 0.0]), u, v]
+            if show_add:
+                all_pts.append(u_plus_v)
+            if show_sub:
+                all_pts.append(u_minus_v)
+            if show_ku:
+                all_pts.append(ku)
+            if show_proj:
+                all_pts.append(proj_uv)
+            if show_cross:
+                all_pts.append(cross_uv)
+            max_abs = max(float(np.max(np.abs(np.vstack(all_pts)))), 3.0) * 1.2
 
-    if kind == "Shearing":
-        mode = st.radio(
-            "Shear Direction",
-            ["Horizontal (x' = x + kx·y)", "Vertical (y' = y + ky·x)", "Combined"],
-            horizontal=True,
-        )
-        kx = ky = 0.0
-        if mode.startswith("Horizontal") or mode == "Combined":
-            kx = st.slider("Horizontal Shear Factor (kx)", -1.5, 1.5, 0.45, 0.05)
-        if mode.startswith("Vertical") or mode == "Combined":
-            ky = st.slider("Vertical Shear Factor (ky)", -1.5, 1.5, 0.35, 0.05)
-        mat = np.array([[1.0, kx, 0.0], [ky, 1.0, 0.0], [0.0, 0.0, 1.0]])
-        sym = r"\begin{bmatrix}1 & k_x & 0 \\ k_y & 1 & 0 \\ 0 & 0 & 1\end{bmatrix}"
-        return mat, {"kx": kx, "ky": ky}, sym
+            fig3d = go.Figure()
+            if show_add or show_cross:
+                fig3d.add_trace(go.Mesh3d(
+                    x=[0.0, u[0], u_plus_v[0], v[0]],
+                    y=[0.0, u[1], u_plus_v[1], v[1]],
+                    z=[0.0, u[2], u_plus_v[2], v[2]],
+                    i=[0, 0], j=[1, 2], k=[2, 3],
+                    opacity=0.20, color="#3B82F6", name="Span Area"
+                ))
 
-    tx = st.slider("Horizontal Shift tx (px, + right)", -w, w, 55, 5)
-    ty = st.slider("Vertical Shift ty (px, + up)", -h, h, 30, 5)
-    mat = np.array([[1.0, 0.0, float(tx)], [0.0, 1.0, float(ty)], [0.0, 0.0, 1.0]])
-    sym = r"\begin{bmatrix}1 & 0 & t_x \\ 0 & 1 & t_y \\ 0 & 0 & 1\end{bmatrix}"
-    return mat, {"tx": f"{tx} px", "ty": f"{ty} px"}, sym
+            add_3d_vector(fig3d, [0, 0, 0], u, "u", "#1D4ED8", width=7)
+            add_3d_vector(fig3d, [0, 0, 0], v, "v", "#0D9488", width=7)
+            if show_add:
+                add_3d_vector(fig3d, [0, 0, 0], u_plus_v, "u + v", "#4F46E5", width=6)
+            if show_sub:
+                add_3d_vector(fig3d, [0, 0, 0], u_minus_v, "u − v", "#E11D48", dash="dash", width=5)
+            if show_ku:
+                add_3d_vector(fig3d, [0, 0, 0], ku, f"{fmt(k_val, 1)}u", "#0284C7", dash="dash", width=5)
+            if show_proj and norm_v > 1e-12:
+                fig3d.add_trace(go.Scatter3d(
+                    x=[u[0], proj_uv[0]], y=[u[1], proj_uv[1]], z=[u[2], proj_uv[2]],
+                    mode="lines", showlegend=False,
+                    line=dict(color="#D97706", width=3, dash="dash")
+                ))
+                add_3d_vector(fig3d, [0, 0, 0], proj_uv, "projᵥ(u)", "#D97706", width=5)
+            if show_cross:
+                add_3d_vector(fig3d, [0, 0, 0], cross_uv, "u × v", "#7C3AED", width=6)
 
+            fig3d.update_layout(
+                title="3D Vector Space Plot (ℝ³)",
+                paper_bgcolor="#FFFFFF",
+                font=dict(family="Inter", color="#0F172A"),
+                scene=dict(
+                    bgcolor="#F8FAFC",
+                    xaxis=dict(range=[-max_abs, max_abs], title="X", gridcolor="#CBD5E1"),
+                    yaxis=dict(range=[-max_abs, max_abs], title="Y", gridcolor="#CBD5E1"),
+                    zaxis=dict(range=[-max_abs, max_abs], title="Z", gridcolor="#CBD5E1"),
+                    aspectmode="cube"
+                ),
+                height=490, margin=dict(l=0, r=0, t=42, b=0)
+            )
+            st.plotly_chart(fig3d, use_container_width=True)
 
-def corners_homogeneous(w: int, h: int) -> np.ndarray:
-    """Return image corners in centered Cartesian coordinates (+y up)."""
-    return np.array(
-        [
-            [-w / 2, -h / 2, 1.0],
-            [w / 2, -h / 2, 1.0],
-            [w / 2, h / 2, 1.0],
-            [-w / 2, h / 2, 1.0],
-        ]
-    ).T
+    with calc_col:
+        mc1, mc2 = st.columns(2)
+        mc1.metric("Dot Product (u · v)", fmt(dot_uv, 3))
+        mc2.metric("Angle (θ)", f"{fmt(theta_deg, 2)}°")
+        mc3, mc4 = st.columns(2)
+        mc3.metric("‖u‖ & ‖v‖", f"{fmt(norm_u, 2)} | {fmt(norm_v, 2)}")
+        mc4.metric("Parallelogram Area", fmt(area_para, 3))
 
+        if abs(dot_uv) < 1e-6 and norm_u > 1e-12 and norm_v > 1e-12:
+            st.success("Relationship: **Orthogonal (⊥)** — angle is 90°.")
+        elif abs(abs(cos_theta) - 1.0) < 1e-6 and norm_u > 1e-12 and norm_v > 1e-12:
+            st.info("Relationship: **Parallel / Collinear**.")
+        else:
+            st.info(f"Cosine Similarity: **cos(θ) = {fmt(cos_theta, 4)}** ({fmt(theta_rad, 3)} rad)")
 
-def warp_image(img: Image.Image, M: np.ndarray, max_dim: int = 3000) -> Image.Image:
-    w, h = img.size
-    warped_corners = M @ corners_homogeneous(w, h)
-    out_w = int(min(max(math.ceil(2 * np.max(np.abs(warped_corners[0]))), 1), max_dim))
-    out_h = int(min(max(math.ceil(2 * np.max(np.abs(warped_corners[1]))), 1), max_dim))
+        vec_str = lambda arr: "(" + ", ".join(fmt(x, 2) for x in arr) + ")"
+        st.latex(rf"\mathbf{{u}} = {vec_str(u)}, \quad \mathbf{{v}} = {vec_str(v)}")
+        st.latex(rf"\mathbf{{u}} + \mathbf{{v}} = {vec_str(u_plus_v)}")
+        st.latex(rf"\mathbf{{u}} - \mathbf{{v}} = {vec_str(u_minus_v)} \quad (\|\mathbf{{u}}-\mathbf{{v}}\| = {fmt(dist_uv, 3)})")
+        st.latex(rf"{fmt(k_val, 2)}\mathbf{{u}} = {vec_str(ku)}")
+        st.latex(rf"\hat{{\mathbf{{u}}}} = {vec_str(u_unit)}")
+        st.latex(rf"\text{{proj}}_{{\mathbf{{v}}}}\mathbf{{u}} = {vec_str(proj_uv)}")
+        if is_3d:
+            st.latex(rf"\mathbf{{u}} \times \mathbf{{v}} = {vec_str(cross_uv)}")
+        else:
+            st.latex(rf"\det([\mathbf{{u}}\ \mathbf{{v}}]) = {fmt(det_2d, 2)}")
 
-    px_to_math_out = np.array(
-        [[1.0, 0.0, -out_w / 2], [0.0, -1.0, out_h / 2], [0.0, 0.0, 1.0]]
-    )
-    math_to_px_in = np.array(
-        [[1.0, 0.0, w / 2], [0.0, -1.0, h / 2], [0.0, 0.0, 1.0]]
-    )
-    affine_map = math_to_px_in @ np.linalg.inv(M) @ px_to_math_out
-    coeffs = tuple(affine_map[:2, :].ravel())
-    return img.transform(
-        (out_w, out_h),
-        Image.Transform.AFFINE,
-        coeffs,
-        resample=Image.Resampling.BILINEAR,
-        fillcolor=(0, 0, 0, 0),
-    )
-
-
-def render_image_transformations() -> None:
-    st.markdown("### 🖼️ Image Transformations")
-    st.caption(
-        "Apply 2D homogeneous transformations relative to the image center (+y axis pointing upward)."
-    )
-
-    top_up, top_kind = st.columns([1.3, 1], gap="large")
-    with top_up:
-        uploaded = st.file_uploader(
-            "Upload Image (PNG, JPG, JPEG, WEBP, BMP)",
-            type=["png", "jpg", "jpeg", "webp", "bmp"],
-        )
-    with top_kind:
-        transform_kind = st.selectbox(
-            "Transformation Type",
-            ["Rotation", "Scaling", "Reflection", "Shearing", "Translation"],
-        )
-
-    if uploaded is not None:
-        try:
-            src_img = ImageOps.exif_transpose(Image.open(uploaded)).convert("RGBA")
-            src_img.thumbnail((720, 720))
-        except Exception:
-            st.error("Unable to read that image file. Please try another format.")
-            return
+    st.markdown("---")
+    st.subheader("Complete Vector Operations Summary")
+    rows = [
+        {"Operation": "Vector u", "Formula": "Input vector", "Result": f"({', '.join(fmt(x, 3) for x in u)})"},
+        {"Operation": "Vector v", "Formula": "Input vector", "Result": f"({', '.join(fmt(x, 3) for x in v)})"},
+        {"Operation": "Addition", "Formula": "u + v", "Result": f"({', '.join(fmt(x, 3) for x in u_plus_v)})"},
+        {"Operation": "Subtraction", "Formula": "u − v", "Result": f"({', '.join(fmt(x, 3) for x in u_minus_v)})"},
+        {"Operation": "Scalar Multiplication", "Formula": f"{fmt(k_val, 2)} · u", "Result": f"({', '.join(fmt(x, 3) for x in ku)})"},
+        {"Operation": "Magnitude (Norm)", "Formula": "‖u‖, ‖v‖", "Result": f"‖u‖ = {fmt(norm_u, 4)},  ‖v‖ = {fmt(norm_v, 4)}"},
+        {"Operation": "Unit Vectors", "Formula": "u / ‖u‖,  v / ‖v‖", "Result": f"û = ({', '.join(fmt(x, 3) for x in u_unit)}),  v̂ = ({', '.join(fmt(x, 3) for x in v_unit)})"},
+        {"Operation": "Dot Product", "Formula": "u · v", "Result": fmt(dot_uv, 4)},
+        {"Operation": "Angle Between Vectors", "Formula": "arccos((u·v) / (‖u‖‖v‖))", "Result": f"{fmt(theta_deg, 2)}°  ({fmt(theta_rad, 4)} rad)"},
+        {"Operation": "Projection of u onto v", "Formula": "((u·v)/(v·v)) · v", "Result": f"({', '.join(fmt(x, 3) for x in proj_uv)})"},
+        {"Operation": "Euclidean Distance", "Formula": "‖u − v‖", "Result": fmt(dist_uv, 4)}
+    ]
+    if is_3d:
+        rows.append({"Operation": "Cross Product", "Formula": "u × v", "Result": f"({', '.join(fmt(x, 3) for x in cross_uv)})"})
+        rows.append({"Operation": "Parallelogram Area", "Formula": "‖u × v‖", "Result": fmt(area_para, 4)})
     else:
-        src_img = generate_sample_image()
-        st.info(
-            "Using the built-in sample image. Upload your own photo above to transform custom images."
+        rows.append({"Operation": "2D Determinant / Area", "Formula": "|uₓvᵧ − uᵧvₓ|", "Result": f"det = {fmt(det_2d, 4)},  Area = {fmt(area_para, 4)}"})
+
+    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+
+# ==============================================================================
+# MENU 3: 2D IMAGE TRANSFORMATIONS
+# ==============================================================================
+elif st.session_state.active_page == "transform":
+    st.markdown("""
+    <div class="hero-box">
+        <div class="hero-pill">MENU 03 // 2D MATRIX IMAGE TRANSFORMATIONS</div>
+        <h1 class="hero-title">Image Transformation Studio</h1>
+        <p class="hero-desc">Upload any image and apply Rotation, Scaling, Reflection, Shearing, and Translation with live parameters, individual 3×3 matrices, composite matrix T, inverse T⁻¹, and basis vector visualization.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    up_col, pre_col = st.columns([1.2, 2.2])
+    with up_col:
+        uploaded_img = st.file_uploader(
+            "📤 Upload Photo (JPG, PNG, WEBP):",
+            type=["jpg", "jpeg", "png", "webp"]
         )
+    with pre_col:
+        st.markdown("**⚡ Quick Presets:**")
+        p1, p2, p3 = st.columns(3)
+        p1.button("🔄 Identity Reset", on_click=set_tr_preset, args=(0, 1.0, 1.0, REF_OPTIONS[0], 0.0, 0.0, 0, 0), use_container_width=True)
+        p2.button("🧭 Rotate 45°", on_click=set_tr_preset, args=(45, 0.85, 0.85, REF_OPTIONS[0], 0.0, 0.0, 0, 0), use_container_width=True)
+        p3.button("🪞 Mirror Y-axis", on_click=set_tr_preset, args=(0, 1.0, 1.0, REF_OPTIONS[1], 0.0, 0.0, 0, 0), use_container_width=True)
+
+        p4, p5, p6 = st.columns(3)
+        p4.button("📐 Shear Slant", on_click=set_tr_preset, args=(0, 0.85, 0.85, REF_OPTIONS[0], 0.40, 0.0, 0, 0), use_container_width=True)
+        p5.button("🔍 Scale & Shift", on_click=set_tr_preset, args=(0, 1.25, 1.25, REF_OPTIONS[0], 0.0, 0.0, 45, 30), use_container_width=True)
+        p6.button("🌀 Full 5-Op Combo", on_click=set_tr_preset, args=(25, 0.80, 0.80, REF_OPTIONS[1], 0.25, 0.0, 30, 20), use_container_width=True)
+
+    if uploaded_img is not None:
+        src_img = Image.open(uploaded_img).convert("RGB")
+        if max(src_img.size) > 700:
+            src_img.thumbnail((700, 700))
+    else:
+        src_img = generate_sample_grid_image()
 
     w, h = src_img.size
+    cx, cy = (w - 1) / 2.0, (h - 1) / 2.0
 
-    p_left, p_right = st.columns([1.55, 1], gap="large")
-    with p_left:
-        M, params_dict, sym_latex = build_transform_matrix(transform_kind, w, h)
-    with p_right:
-        transparent_bg = st.checkbox("Transparent canvas (PNG)", value=False)
-        bg_hex = "#FFFFFF" if transparent_bg else st.color_picker("Canvas Fill", "#FFFFFF")
-        export_fmt = st.radio("Download Format", ["PNG", "JPEG"], horizontal=True)
+    def build_matrices(angle_d, s_x, s_y, r_mode, sh_x, sh_y, t_x, t_y):
+        rad = np.radians(angle_d)
+        c_a, s_a = float(np.cos(rad)), float(np.sin(rad))
+        r_x, r_y = 1.0, 1.0
+        if "Horizontal" in r_mode:
+            r_x = -1.0
+        elif "Vertical" in r_mode:
+            r_y = -1.0
+        elif "Both" in r_mode:
+            r_x, r_y = -1.0, -1.0
 
-    det_val = float(np.linalg.det(M[:2, :2]))
-    st.divider()
+        t_rot = np.array([[c_a, -s_a, 0.0], [s_a, c_a, 0.0], [0.0, 0.0, 1.0]])
+        t_scale = np.array([[s_x, 0.0, 0.0], [0.0, s_y, 0.0], [0.0, 0.0, 1.0]])
+        t_ref = np.array([[r_x, 0.0, 0.0], [0.0, r_y, 0.0], [0.0, 0.0, 1.0]])
+        t_shear = np.array([[1.0, sh_x, 0.0], [sh_y, 1.0, 0.0], [0.0, 0.0, 1.0]])
+        t_trans = np.array([[1.0, 0.0, float(t_x)], [0.0, 1.0, float(t_y)], [0.0, 0.0, 1.0]])
+        t_comp = t_trans @ t_rot @ t_shear @ t_scale @ t_ref
+        return t_rot, t_scale, t_ref, t_shear, t_trans, t_comp, c_a, s_a, r_x, r_y
 
-    if abs(det_val) < 1e-6:
-        st.error(
-            "Singular matrix detected (determinant ≈ 0). Adjust the parameters so the transformation stays invertible."
-        )
-        return
+    preview_placeholder = st.container()
 
-    transformed = warp_image(src_img, M)
-    if not transparent_bg:
-        fill_layer = Image.new("RGBA", transformed.size, bg_hex)
-        fill_layer.alpha_composite(transformed)
-        preview_img = fill_layer
-    else:
-        preview_img = transformed
+    st.markdown("---")
+    st.subheader("01 · Parameters & Individual 3×3 Transformation Matrices")
 
-    out_buffer = io.BytesIO()
-    if export_fmt == "JPEG":
-        rgb_layer = Image.new("RGBA", preview_img.size, bg_hex)
-        rgb_layer.alpha_composite(preview_img)
-        rgb_layer.convert("RGB").save(out_buffer, format="JPEG", quality=92)
-        mime_type, ext = "image/jpeg", "jpg"
-    else:
-        preview_img.save(out_buffer, format="PNG")
-        mime_type, ext = "image/png", "png"
+    r1c1, r1c2, r1c3 = st.columns(3)
+    with r1c1:
+        st.markdown("""
+        <div class="op-card-header" style="border-left: 4px solid #4F46E5;">
+            <span class="op-badge" style="background:#E0E7FF; color:#4338CA;">1 · ROTATION</span>
+            <div class="op-title">Rotation Angle (θ)</div>
+            <div class="op-sub">Counter-clockwise around center (+θ)</div>
+        </div>
+        """, unsafe_allow_html=True)
+        angle_deg = st.slider("Angle θ (°)", min_value=-180, max_value=180, step=5, key="tr_rot")
+        rot_box = st.empty()
 
-    g_before, g_after = st.columns(2, gap="large")
-    with g_before:
-        st.subheader("Original Image")
-        st.image(src_img, caption=f"{w} × {h} px")
-    with g_after:
-        st.subheader(f"Transformed ({transform_kind})")
-        st.image(preview_img, caption=f"{preview_img.size[0]} × {preview_img.size[1]} px")
-        st.download_button(
-            f"⬇️ Download Result ({export_fmt})",
-            data=out_buffer.getvalue(),
-            file_name=f"transformed_{transform_kind.lower()}.{ext}",
-            mime=mime_type,
-        )
+    with r1c2:
+        st.markdown("""
+        <div class="op-card-header" style="border-left: 4px solid #0D9488;">
+            <span class="op-badge" style="background:#CCFBF1; color:#0F766E;">2 · SCALING</span>
+            <div class="op-title">Scale Factors (sₓ, sᵧ)</div>
+            <div class="op-sub">Set 0 to inspect a singular matrix (det = 0)</div>
+        </div>
+        """, unsafe_allow_html=True)
+        sx = st.slider("Scale X (sₓ)", min_value=0.0, max_value=2.5, step=0.05, key="tr_sx")
+        sy = st.slider("Scale Y (sᵧ)", min_value=0.0, max_value=2.5, step=0.05, key="tr_sy")
+        scale_box = st.empty()
 
-    st.divider()
+    with r1c3:
+        st.markdown("""
+        <div class="op-card-header" style="border-left: 4px solid #7C3AED;">
+            <span class="op-badge" style="background:#EDE9FE; color:#6D28D9;">3 · REFLECTION</span>
+            <div class="op-title">Axis Mirroring (rₓ, rᵧ)</div>
+            <div class="op-sub">Flips orientation (det = −1 for single flip)</div>
+        </div>
+        """, unsafe_allow_html=True)
+        ref_mode = st.selectbox("Reflection Axis:", options=REF_OPTIONS, key="tr_ref")
+        ref_box = st.empty()
 
-    m_col, frame_col = st.columns([1.05, 1.2], gap="large")
-    with m_col:
-        st.subheader("Matrix Inspector")
-        summary_str = " · ".join(
-            f"**{k}:** {fmt_scalar(v) if isinstance(v, (int, float, np.floating)) else v}"
-            for k, v in params_dict.items()
-        )
-        st.markdown(summary_str)
-        st.latex(r"M_{\text{symbolic}} = " + sym_latex)
-        st.latex(r"M = " + fmt_mat_latex(M))
-        st.latex(
-            r"\begin{bmatrix} x' \\ y' \\ 1 \end{bmatrix} = M \begin{bmatrix} x \\ y \\ 1 \end{bmatrix}"
-        )
+    r2c1, r2c2 = st.columns(2)
+    with r2c1:
+        st.markdown("""
+        <div class="op-card-header" style="border-left: 4px solid #0284C7;">
+            <span class="op-badge" style="background:#E0F2FE; color:#0369A1;">4 · SHEARING</span>
+            <div class="op-title">Shear Factors (shₓ, shᵧ)</div>
+            <div class="op-sub">Slants edges linearly along X and Y axes</div>
+        </div>
+        """, unsafe_allow_html=True)
+        sh_a, sh_b = st.columns(2)
+        shx = sh_a.slider("Horizontal Shear (shₓ)", min_value=-1.2, max_value=1.2, step=0.05, key="tr_shx")
+        shy = sh_b.slider("Vertical Shear (shᵧ)", min_value=-1.2, max_value=1.2, step=0.05, key="tr_shy")
+        shear_box = st.empty()
 
-        orient_label = (
-            "Orientation Preserved"
-            if det_val > 0
-            else "Orientation Reversed (Reflection)"
-        )
-        orient_bg = "#ecfaf6" if det_val > 0 else "#fff1ed"
-        orient_fg = MINT if det_val > 0 else PEACH
-        st.metric("Determinant det(M₂ₓ₂) — Area Factor", fmt_scalar(det_val))
-        st.markdown(
-            f'<span class="status-badge" style="background:{orient_bg};color:{orient_fg};">'
-            f'{orient_label}</span>',
-            unsafe_allow_html=True,
-        )
+    with r2c2:
+        st.markdown("""
+        <div class="op-card-header" style="border-left: 4px solid #2563EB;">
+            <span class="op-badge" style="background:#DBEAFE; color:#1D4ED8;">5 · TRANSLATION</span>
+            <div class="op-title">Shift Vector (tₓ, tᵧ)</div>
+            <div class="op-sub">Right (+tₓ), Up (+tᵧ) in Cartesian pixels</div>
+        </div>
+        """, unsafe_allow_html=True)
+        tr_a, tr_b = st.columns(2)
+        tx = tr_a.slider("Shift X (tₓ px)", min_value=-200, max_value=200, step=5, key="tr_tx")
+        ty = tr_b.slider("Shift Y (tᵧ px)", min_value=-200, max_value=200, step=5, key="tr_ty")
+        trans_box = st.empty()
 
-        with st.expander("View Inverse Matrix (M⁻¹)"):
-            st.latex(r"M^{-1} = " + fmt_mat_latex(np.linalg.inv(M)))
-            st.caption("Applying M⁻¹ maps transformed coordinates back to the original image.")
-
-    with frame_col:
-        st.subheader("Frame & Basis Deformation")
-        orig_corners = corners_homogeneous(w, h)[:2].T
-        new_corners = (M @ corners_homogeneous(w, h))[:2].T
-        scale_len = 0.35 * min(w, h)
-        origin_t = (M @ np.array([0.0, 0.0, 1.0]))[:2]
-        e1_t = (M @ np.array([scale_len, 0.0, 1.0]))[:2]
-        e2_t = (M @ np.array([0.0, scale_len, 1.0]))[:2]
-
-        frame_vecs = [
-            make_vector_trace("e₁ (original)", [scale_len, 0.0], SLATE, dash="dot", width=2),
-            make_vector_trace("e₂ (original)", [0.0, scale_len], SLATE, dash="dot", width=2),
-            make_vector_trace("M·e₁ (transformed)", e1_t, LAVENDER, tail=origin_t, width=3),
-            make_vector_trace("M·e₂ (transformed)", e2_t, PEACH, tail=origin_t, width=3),
-        ]
-        frame_polys = [
-            (orig_corners, "Original Frame", MINT),
-            (new_corners, "Transformed Frame", PEACH),
-        ]
-        st.plotly_chart(build_2d_figure(frame_vecs, frame_polys), theme=None)
-
-
-# =====================================================================
-# Entry Point
-# =====================================================================
-def main() -> None:
-    inject_pastel_theme()
-    if "active_view" not in st.session_state:
-        st.session_state["active_view"] = MENU_TEAM
-
-    current = render_sidebar_nav()
-    if current == MENU_TEAM:
-        render_team_profile()
-    elif current == MENU_VECTORS:
-        render_vector_operations()
-    else:
-        render_image_transformations()
-
-    st.markdown(
-        '<div class="footer-note">'
-        'Final Project — Group 6 • Reyfa Nabila Putri (004202500123) · '
-        'Bunga Gembira (004202300037) · '
-        'Kenzie Adityawarman (00420250008)'
-        '</div>',
-        unsafe_allow_html=True,
+    T_rot, T_scale, T_ref, T_shear, T_trans, T_center, cos_a, sin_a, rx, ry = build_matrices(
+        angle_deg, sx, sy, ref_mode, shx, shy, tx, ty
     )
+    det_T = float(np.linalg.det(T_center[:2, :2]))
 
+    rot_box.latex(rf"T_{{\text{{rot}}}} = \begin{{bmatrix}} {fmt(cos_a, 3)} & {fmt(-sin_a, 3)} & 0 \\ {fmt(sin_a, 3)} & {fmt(cos_a, 3)} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
+    scale_box.latex(rf"T_{{\text{{scale}}}} = \begin{{bmatrix}} {fmt(sx, 2)} & 0 & 0 \\ 0 & {fmt(sy, 2)} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
+    ref_box.latex(rf"T_{{\text{{ref}}}} = \begin{{bmatrix}} {int(rx)} & 0 & 0 \\ 0 & {int(ry)} & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
+    shear_box.latex(rf"T_{{\text{{shear}}}} = \begin{{bmatrix}} 1 & {fmt(shx, 2)} & 0 \\ {fmt(shy, 2)} & 1 & 0 \\ 0 & 0 & 1 \end{{bmatrix}}")
+    trans_box.latex(rf"T_{{\text{{trans}}}} = \begin{{bmatrix}} 1 & 0 & {tx} \\ 0 & 1 & {ty} \\ 0 & 0 & 1 \end{{bmatrix}}")
 
-main()
+    C_to_cart = np.array([[1.0, 0.0, -cx], [0.0, -1.0, cy], [0.0, 0.0, 1.0]])
+    C_to_px = np.array([[1.0, 0.0, cx], [0.0, -1.0, cy], [0.0, 0.0, 1.0]])
+    M_pixel = C_to_px @ T_center @ C_to_cart
+
+    with preview_placeholder:
+        vis1, vis2, vis3 = st.columns([1.15, 1.15, 1.1])
+        with vis1:
+            st.markdown("**Original Image (Before)**")
+            st.image(src_img, use_container_width=True)
+            st.caption(f"Size: {w} × {h} px · Origin at center ({fmt(cx, 1)}, {fmt(cy, 1)})")
+
+        with vis2:
+            st.markdown("**Transformed Image (After)**")
+            if abs(det_T) < 1e-6:
+                st.error("Singular matrix detected (det = 0). Image collapses into a line/point and cannot be inverted.")
+            else:
+                M_inv = np.linalg.inv(M_pixel)
+                coeffs = tuple(float(v) for v in M_inv[:2, :].flatten())
+                out_img = src_img.transform(
+                    (w, h), Image.AFFINE, coeffs,
+                    resample=RESAMPLE_BICUBIC,
+                    fillcolor=(241, 245, 249)
+                )
+                st.image(out_img, use_container_width=True)
+
+                buf = io.BytesIO()
+                out_img.save(buf, format="PNG")
+                st.download_button(
+                    label="⬇️ Download Result (PNG)",
+                    data=buf.getvalue(),
+                    file_name="Final Project_transformed.png",
+                    mime="image/png",
+                    use_container_width=True
+                )
+
+        with vis3:
+            st.markdown("**Unit Square & Basis (î', ĵ')**")
+            L2 = T_center[:2, :2]
+            sq_orig = np.array([[0, 1, 1, 0, 0], [0, 0, 1, 1, 0]], dtype=float)
+            sq_trans = L2 @ sq_orig
+            e1_t = L2 @ np.array([1.0, 0.0])
+            e2_t = L2 @ np.array([0.0, 1.0])
+
+            fig_b = go.Figure()
+            fig_b.add_trace(go.Scatter(
+                x=sq_orig[0], y=sq_orig[1], mode="lines", name="Original",
+                line=dict(color="#94A3B8", width=2, dash="dash")
+            ))
+            fig_b.add_trace(go.Scatter(
+                x=sq_trans[0], y=sq_trans[1], mode="lines+markers",
+                fill="toself", fillcolor="rgba(37, 99, 235, 0.14)", name="Transformed",
+                line=dict(color="#2563EB", width=2.5),
+                marker=dict(size=5, color="#2563EB")
+            ))
+            add_2d_vector(fig_b, 0, 0, e1_t[0], e1_t[1], "î' (Col 1)", "#1D4ED8", width=3.5)
+            add_2d_vector(fig_b, 0, 0, e2_t[0], e2_t[1], "ĵ' (Col 2)", "#0D9488", width=3.5)
+
+            lim = max(float(np.max(np.abs(sq_trans))), 2.2) * 1.25
+            fig_b.update_layout(
+                paper_bgcolor="#FFFFFF", plot_bgcolor="#F8FAFC",
+                font=dict(family="Inter", size=11, color="#0F172A"),
+                xaxis=dict(range=[-lim, lim], zeroline=True, zerolinecolor="#94A3B8", gridcolor="#E2E8F0"),
+                yaxis=dict(range=[-lim, lim], zeroline=True, zerolinecolor="#94A3B8", gridcolor="#E2E8F0", scaleanchor="x", scaleratio=1),
+                margin=dict(l=8, r=8, t=8, b=8), height=280,
+                legend=dict(orientation="h", yanchor="bottom", y=-0.28, xanchor="center", x=0.5)
+            )
+            st.plotly_chart(fig_b, use_container_width=True)
+
+    st.markdown("---")
+    st.subheader("02 · Composite Matrix (T), Inverse Matrix (T⁻¹) & Parameters Summary")
+
+    st.markdown("""
+    <div class="matrix-banner">
+        <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:700; color:#1D4ED8;">MULTIPLICATION ORDER (RIGHT → LEFT):</span>
+          
+        <b>T = T<sub>trans</sub> · T<sub>rot</sub> · T<sub>shear</sub> · T<sub>scale</sub> · T<sub>ref</sub></b>
+        <span style="color:#64748B; font-size:0.86rem;">  (Reflection → Scaling → Shearing → Rotation → Translation)</span>
+    </div>
+    """, unsafe_allow_html=True)
+
+    mc_left, mc_right = st.columns([1.3, 1.0])
+    with mc_left:
+        st.markdown("**Composite 3×3 Homogeneous Matrix Equation ($T$):**")
+        st.latex(
+            rf"\begin{{bmatrix}} x' \\ y' \\ 1 \end{{bmatrix}} = "
+            rf"\begin{{bmatrix}} {fmt(T_center[0,0], 3)} & {fmt(T_center[0,1], 3)} & {fmt(T_center[0,2], 1)} \\ "
+            rf"{fmt(T_center[1,0], 3)} & {fmt(T_center[1,1], 3)} & {fmt(T_center[1,2], 1)} \\ "
+            rf"0 & 0 & 1 \end{{bmatrix}} "
+            rf"\begin{{bmatrix}} x \\ y \\ 1 \end{{bmatrix}}"
+        )
+
+        st.markdown("**Inverse Matrix ($T^{-1}$) — Used for Backward Pixel Mapping:**")
+        if abs(det_T) >= 1e-6:
+            T_inv = np.linalg.inv(T_center)
+            st.latex(
+                rf"T^{{-1}} = \begin{{bmatrix}} {fmt(T_inv[0,0], 3)} & {fmt(T_inv[0,1], 3)} & {fmt(T_inv[0,2], 1)} \\ "
+                rf"{fmt(T_inv[1,0], 3)} & {fmt(T_inv[1,1], 3)} & {fmt(T_inv[1,2], 1)} \\ "
+                rf"0 & 0 & 1 \end{{bmatrix}}"
+            )
+        else:
+            st.warning("T⁻¹ does not exist because det(T₂ₓ₂) = 0.")
+
+        st.markdown("**Active Parameters Table:**")
+        param_df = pd.DataFrame([
+            {"Transformation": "1. Rotation", "Parameters": f"θ = {angle_deg}°", "Matrix Entry": f"cos θ = {fmt(cos_a, 3)}, sin θ = {fmt(sin_a, 3)}"},
+            {"Transformation": "2. Scaling", "Parameters": f"sₓ = {fmt(sx, 2)}, sᵧ = {fmt(sy, 2)}", "Matrix Entry": f"diag({fmt(sx, 2)}, {fmt(sy, 2)}, 1)"},
+            {"Transformation": "3. Reflection", "Parameters": ref_mode, "Matrix Entry": f"diag({int(rx)}, {int(ry)}, 1)"},
+            {"Transformation": "4. Shearing", "Parameters": f"shₓ = {fmt(shx, 2)}, shᵧ = {fmt(shy, 2)}", "Matrix Entry": f"off-diag({fmt(shx, 2)}, {fmt(shy, 2)})"},
+            {"Transformation": "5. Translation", "Parameters": f"tₓ = {tx} px, tᵧ = {ty} px", "Matrix Entry": f"col 3 = ({tx}, {ty}, 1)"}
+        ])
+        st.dataframe(param_df, use_container_width=True, hide_index=True)
+
+    with mc_right:
+        st.metric("Determinant det(T₂ₓ₂) — Area Factor", fmt(det_T, 3))
+        if det_T > 1e-6:
+            st.success(f"Orientation **preserved** (det > 0). Area scales by **{fmt(abs(det_T), 2)}×**.")
+        elif det_T < -1e-6:
+            st.warning(f"Orientation **flipped** by reflection (det < 0). Area scales by **{fmt(abs(det_T), 2)}×**.")
+        else:
+            st.error("Singular matrix — **det = 0** (area collapsed to 0).")
+
+        st.markdown('<div class="soft-card"><b>🎯 Test Point Mapping (Cartesian Center Origin)</b></div>', unsafe_allow_html=True)
+        pt1, pt2 = st.columns(2)
+        px = pt1.number_input("Input x", value=100, step=10, key="probe_x")
+        py = pt2.number_input("Input y", value=50, step=10, key="probe_y")
+        p_out = T_center @ np.array([float(px), float(py), 1.0])
+        st.latex(
+            rf"\begin{{bmatrix}} {fmt(T_center[0,0], 2)} & {fmt(T_center[0,1], 2)} & {fmt(T_center[0,2], 1)} \\ "
+            rf"{fmt(T_center[1,0], 2)} & {fmt(T_center[1,1], 2)} & {fmt(T_center[1,2], 1)} \\ "
+            rf"0 & 0 & 1 \end{{bmatrix}} "
+            rf"\begin{{bmatrix}} {px} \\ {py} \\ 1 \end{{bmatrix}} = "
+            rf"\begin{{bmatrix}} {fmt(p_out[0], 2)} \\ {fmt(p_out[1], 2)} \\ 1 \end{{bmatrix}}"
+        )
+        st.success(f"Result: **(x', y') = ({fmt(p_out[0], 2)}, {fmt(p_out[1], 2)})**")
 
 from sound_fx import add_click_sounds
 add_click_sounds()
