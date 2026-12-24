@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from PIL import Image, ImageDraw
+
 st.set_page_config(
     page_title="Final Project — Linear Algebra Project (Group 6)",
     page_icon="📐",
