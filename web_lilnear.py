@@ -1,7 +1,7 @@
 """
 Linear Algebra Final Project — Group 6
 Interactive Web Application (Streamlit)
-Color Palette: Clean White, Soft Gray & Red
+Theme: Pastel Lavender, Mint & Peach
 
 Team:
 - Reyfa Nabila Putri     (SID: 004202500123)
@@ -10,7 +10,6 @@ Team:
 """
 from __future__ import annotations
 
-import base64
 import io
 import math
 from pathlib import Path
@@ -29,13 +28,13 @@ st.set_page_config(
 
 ROOT_DIR = Path(__file__).resolve().parent
 
-# Clean White, Soft Gray & Red Palette
-RED = "#d12c2c"
-SOFT_RED = "#e05252"
-DARK_RED = "#991b1b"
-CHARCOAL = "#374151"
-MID_GRAY = "#6b7280"
-SILVER = "#9ca3af"
+# Pastel Lavender, Mint & Peach Palette
+LAVENDER = "#7b61b8"
+DEEP_LAVENDER = "#584290"
+MINT = "#34947e"
+PEACH = "#d97a63"
+PLUM = "#9a5b8f"
+SLATE = "#7a7e8f"
 EPS = 1e-9
 
 MENU_TEAM = "1. Team Profile"
@@ -53,9 +52,9 @@ TEAM_MEMBERS = [
         "sid": "004202500123",
         "tag": "Member 1",
         "monogram": "RP",
-        "ring_color": "#dc4c4c",  # refined red
-        "tint_bg": "#fef2f2",
-        "ink": "#b91c1c",
+        "frame_color": "#c8b6f2",  # pastel lavender
+        "tint_bg": "#f4efff",
+        "ink": "#4f3a82",
         "candidates": [
             "member1.jpg",
             "member1.jpeg",
@@ -73,9 +72,9 @@ TEAM_MEMBERS = [
         "sid": "004202300037",
         "tag": "Member 2",
         "monogram": "BG",
-        "ring_color": "#9ca3af",  # soft silver gray
-        "tint_bg": "#f3f4f6",
-        "ink": "#4b5563",
+        "frame_color": "#a4e0d0",  # pastel mint
+        "tint_bg": "#ecfaf6",
+        "ink": "#216b59",
         "candidates": [
             "member2.jpg",
             "member2.jpeg",
@@ -93,9 +92,9 @@ TEAM_MEMBERS = [
         "sid": "00420250008",
         "tag": "Member 3",
         "monogram": "KA",
-        "ring_color": "#64748b",  # cool slate gray
-        "tint_bg": "#f1f5f9",
-        "ink": "#334155",
+        "frame_color": "#f8c5b6",  # pastel peach
+        "tint_bg": "#fff1ed",
+        "ink": "#8c412f",
         "candidates": [
             "member3.jpg",
             "member3.jpeg",
@@ -112,15 +111,15 @@ TEAM_MEMBERS = [
 
 
 # =====================================================================
-# Theme Styling (Clean Airy Layout — White, Soft Gray & Red)
+# Theme Styling (Pastel Lavender, Mint & Peach)
 # =====================================================================
-def inject_theme() -> None:
+def inject_pastel_theme() -> None:
     st.markdown(
         """
 <style>
 .stApp {
-    background: linear-gradient(160deg, #ffffff 0%, #f5f6f8 62%, #fcf5f5 100%);
-    color: #1f2937;
+    background: linear-gradient(155deg, #fbf9ff 0%, #f2fbf8 52%, #fff6f2 100%);
+    color: #2c2838;
 }
 [data-testid="stHeader"] {
     background: transparent;
@@ -129,50 +128,50 @@ def inject_theme() -> None:
 [data-testid="stMarkdownContainer"],
 [data-testid="stMetricValue"],
 [data-testid="stMetricLabel"] {
-    color: #1f2937;
+    color: #2c2838;
 }
 .block-container {
     padding-top: 2rem;
     padding-bottom: 2.5rem;
-    max-width: 1180px;
+    max-width: 1200px;
 }
 
 /* Sidebar Shell */
 [data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #f8f9fb 0%, #f2f3f6 70%, #faf3f3 100%);
-    border-right: 1px solid #e5e7eb;
+    background: linear-gradient(180deg, #f3eefe 0%, #edf9f5 55%, #fff2ed 100%);
+    border-right: 1.5px solid #e1d7f5;
 }
 .sidebar-brand {
-    font-size: 1.2rem;
+    font-size: 1.24rem;
     font-weight: 800;
-    color: #1f2937 !important;
+    color: #4b3878 !important;
     letter-spacing: -0.2px;
     margin-bottom: 2px;
 }
 .sidebar-caption {
-    font-size: 0.75rem;
+    font-size: 0.77rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.9px;
-    color: #d12c2c !important;
+    color: #348774 !important;
     padding-bottom: 14px;
     margin-bottom: 16px;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1.5px solid #dcd1f2;
 }
 .sidebar-menu-label {
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 1px;
-    color: #6b7280 !important;
+    color: #6b5b94 !important;
     margin-bottom: 8px;
 }
 .sidebar-footer {
-    margin-top: 28px;
+    margin-top: 26px;
     padding-top: 14px;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid #dcd1f2;
     font-size: 0.78rem;
-    color: #6b7280 !important;
+    color: #665f7a !important;
     line-height: 1.5;
 }
 
@@ -181,41 +180,41 @@ def inject_theme() -> None:
     margin-bottom: 0.35rem;
 }
 [data-testid="stSidebar"] .stButton > button {
-    border-radius: 999px !important;
-    padding: 0.72rem 1.3rem !important;
-    font-size: 0.93rem !important;
+    border-radius: 18px !important;
+    padding: 0.72rem 1.35rem !important;
+    font-size: 0.95rem !important;
     font-weight: 600 !important;
     line-height: 1.3 !important;
     text-align: left !important;
     background: #ffffff !important;
-    border: 1px solid #e2e5ea !important;
-    box-shadow: 0 2px 8px rgba(17, 24, 39, 0.04) !important;
+    border: 1.5px solid #ddd3f2 !important;
+    box-shadow: 0 2px 8px rgba(95, 75, 145, 0.06) !important;
     transition: all 0.18s ease !important;
 }
 [data-testid="stSidebar"] .stButton > button,
 [data-testid="stSidebar"] .stButton > button div,
 [data-testid="stSidebar"] .stButton > button p,
 [data-testid="stSidebar"] .stButton > button span {
-    color: #374151 !important;
+    color: #2c2838 !important;
 }
 [data-testid="stSidebar"] .stButton > button:hover {
-    background: #fef2f2 !important;
-    border-color: #f3b5b5 !important;
-    box-shadow: 0 4px 12px rgba(209, 44, 44, 0.10) !important;
+    background: #e9f8f3 !important;
+    border: 1.5px solid #8fd5c4 !important;
+    box-shadow: 0 4px 12px rgba(52, 148, 126, 0.16) !important;
     transform: translateX(2px);
 }
 [data-testid="stSidebar"] .stButton > button:hover,
 [data-testid="stSidebar"] .stButton > button:hover div,
 [data-testid="stSidebar"] .stButton > button:hover p,
 [data-testid="stSidebar"] .stButton > button:hover span {
-    color: #b91c1c !important;
+    color: #216b59 !important;
 }
 [data-testid="stSidebar"] .stButton > button[kind="primary"],
 [data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"] {
-    background: linear-gradient(135deg, #d12c2c 0%, #e04f4f 100%) !important;
-    border: 1px solid #c22525 !important;
+    background: linear-gradient(135deg, #7b61b8 0%, #997fd6 100%) !important;
+    border: 1.5px solid #6b52a6 !important;
     font-weight: 700 !important;
-    box-shadow: 0 6px 16px rgba(209, 44, 44, 0.22) !important;
+    box-shadow: 0 6px 16px rgba(123, 97, 184, 0.28) !important;
 }
 [data-testid="stSidebar"] .stButton > button[kind="primary"],
 [data-testid="stSidebar"] .stButton > button[kind="primary"] div,
@@ -229,80 +228,80 @@ def inject_theme() -> None:
 }
 [data-testid="stSidebar"] .stButton > button[kind="primary"]:hover,
 [data-testid="stSidebar"] .stButton > button[data-testid="stBaseButton-primary"]:hover {
-    background: linear-gradient(135deg, #b91c1c 0%, #d12c2c 100%) !important;
+    background: linear-gradient(135deg, #6950a3 0%, #866cc4 100%) !important;
 }
 
-/* Soft Light Hero Cover */
+/* Main Content Cards */
 .hero-panel {
-    background: linear-gradient(135deg, #ffffff 0%, #f3f4f6 58%, #fceeee 100%);
-    border: 1px solid #e5e7eb;
-    border-radius: 26px;
+    background: linear-gradient(135deg, #ede5ff 0%, #e4f8f2 55%, #ffece5 100%);
+    border: 1.5px solid #d9cff0;
+    border-radius: 24px;
     padding: 36px 34px;
-    box-shadow: 0 10px 30px rgba(17, 24, 39, 0.05);
+    box-shadow: 0 12px 28px rgba(123, 97, 184, 0.11);
     height: 100%;
 }
 .eyebrow-chip {
     display: inline-block;
-    background: #fee2e2;
-    color: #b91c1c !important;
-    border: 1px solid #fecaca;
+    background: rgba(255, 255, 255, 0.88);
+    color: #5d4596 !important;
+    border: 1px solid #d4c6f2;
     border-radius: 999px;
-    font-size: 0.74rem;
+    font-size: 0.76rem;
     font-weight: 700;
-    letter-spacing: 1px;
+    letter-spacing: 1.1px;
     text-transform: uppercase;
     padding: 5px 14px;
     margin-bottom: 14px;
 }
 .hero-heading {
-    font-size: 2.15rem;
+    font-size: 2.2rem;
     font-weight: 800;
-    color: #1f2937 !important;
-    line-height: 1.2;
+    color: #2f254a !important;
+    line-height: 1.18;
     margin: 0 0 14px 0;
 }
 .hero-copy {
-    font-size: 0.99rem;
-    color: #4b5563 !important;
+    font-size: 1rem;
+    color: #4f4863 !important;
     line-height: 1.65;
     margin: 0;
 }
 .snapshot-card {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 26px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1.5px solid #dfd6f2;
+    border-radius: 24px;
     padding: 26px 26px 22px 26px;
-    box-shadow: 0 10px 26px rgba(17, 24, 39, 0.05);
+    box-shadow: 0 10px 24px rgba(123, 97, 184, 0.08);
     height: 100%;
 }
 .snapshot-heading {
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     text-transform: uppercase;
-    letter-spacing: 1.1px;
+    letter-spacing: 1.2px;
     font-weight: 750;
-    color: #6b7280 !important;
+    color: #6f5ca0 !important;
     margin-bottom: 14px;
 }
 .snapshot-item {
-    background: #f5f6f8;
-    border-left: 4px solid #6b7280;
-    border-radius: 14px;
+    background: #eefaf6;
+    border-left: 4px solid #34947e;
+    border-radius: 12px;
     padding: 12px 15px;
     margin-bottom: 11px;
 }
 .snapshot-item.alt {
-    background: #fef2f2;
-    border-left-color: #d12c2c;
+    background: #fff2ed;
+    border-left-color: #d97a63;
 }
 .snapshot-title {
     font-weight: 700;
-    font-size: 0.96rem;
-    color: #1f2937 !important;
+    font-size: 0.98rem;
+    color: #2c2838 !important;
     margin-bottom: 2px;
 }
 .snapshot-desc {
-    font-size: 0.85rem;
-    color: #4b5563 !important;
+    font-size: 0.86rem;
+    color: #555066 !important;
     margin: 0;
     line-height: 1.45;
 }
@@ -313,71 +312,57 @@ def inject_theme() -> None:
 }
 .stat-pill {
     flex: 1;
-    background: #f9fafb;
-    border: 1px solid #e5e7eb;
-    border-radius: 14px;
+    background: #f5f1ff;
+    border: 1px solid #d9cff0;
+    border-radius: 12px;
     padding: 9px 8px;
     text-align: center;
 }
 .stat-num {
     font-weight: 800;
     font-size: 1.08rem;
-    color: #d12c2c !important;
+    color: #584290 !important;
 }
 .stat-lbl {
-    font-size: 0.7rem;
-    color: #6b7280 !important;
+    font-size: 0.71rem;
+    color: #6d618f !important;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     font-weight: 600;
 }
-
-/* Section Label */
 .section-bar {
-    font-size: 1.24rem;
+    font-size: 1.28rem;
     font-weight: 800;
-    color: #1f2937 !important;
-    margin: 30px 0 16px 0;
+    color: #3f3161 !important;
+    margin: 28px 0 14px 0;
     padding-left: 12px;
-    border-left: 4px solid #d12c2c;
+    border-left: 4px solid #7b61b8;
 }
-
-/* Unified Rounded Team Cards with Circular Portraits */
 .team-card {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 26px;
-    padding: 28px 20px 24px 20px;
-    text-align: center;
-    box-shadow: 0 10px 28px rgba(17, 24, 39, 0.055);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    height: 100%;
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #dcd1f2;
+    border-radius: 20px;
+    padding: 16px 18px 18px 18px;
+    box-shadow: 0 8px 22px rgba(123, 97, 184, 0.08);
+    margin-top: 6px;
+    margin-bottom: 12px;
 }
-.team-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 14px 32px rgba(17, 24, 39, 0.09);
+.portrait-mat {
+    border-radius: 16px;
+    padding: 8px;
+    margin-bottom: 4px;
 }
-.member-avatar {
-    width: 158px;
-    height: 158px;
-    border-radius: 50%;
-    object-fit: cover;
-    display: block;
-    margin: 0 auto 16px auto;
-    box-shadow: 0 8px 20px rgba(17, 24, 39, 0.10);
-}
-.member-avatar-fallback {
-    width: 158px;
-    height: 158px;
-    border-radius: 50%;
+.portrait-fallback {
+    width: 100%;
+    height: 240px;
+    border-radius: 11px;
+    border: 3px solid #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: 0 auto 16px auto;
-    font-size: 2.6rem;
+    font-size: 3.1rem;
     font-weight: 800;
-    letter-spacing: 1.2px;
-    box-shadow: 0 8px 20px rgba(17, 24, 39, 0.08);
+    letter-spacing: 1.5px;
 }
 .member-tag {
     display: inline-block;
@@ -385,26 +370,24 @@ def inject_theme() -> None:
     font-weight: 700;
     letter-spacing: 0.8px;
     text-transform: uppercase;
-    padding: 4px 12px;
+    padding: 3px 11px;
     border-radius: 999px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 }
 .member-fullname {
-    font-size: 1.1rem;
+    font-size: 1.12rem;
     font-weight: 750;
-    color: #1f2937 !important;
+    color: #2f254a !important;
     line-height: 1.3;
     margin: 0 0 4px 0;
 }
 .member-sid {
-    font-size: 0.87rem;
-    color: #6b7280 !important;
+    font-size: 0.88rem;
+    color: #635a7a !important;
     font-weight: 600;
     letter-spacing: 0.35px;
     margin: 0;
 }
-
-/* Status Pill & Footer */
 .status-badge {
     display: inline-block;
     font-size: 0.8rem;
@@ -412,41 +395,40 @@ def inject_theme() -> None:
     padding: 4px 12px;
     border-radius: 999px;
     margin-top: 6px;
-    border: 1px solid #e5e7eb;
 }
 .footer-note {
     text-align: center;
-    color: #6b7280 !important;
+    color: #6b647d !important;
     font-size: 0.82rem;
     font-weight: 500;
     padding-top: 18px;
-    margin-top: 30px;
-    border-top: 1px solid #e5e7eb;
+    margin-top: 28px;
+    border-top: 1.5px solid #dfd6f2;
 }
 
 /* Main Area Buttons */
 section.main .stButton > button,
 [data-testid="stAppViewContainer"] .stMain .stButton > button {
-    border-radius: 999px !important;
+    border-radius: 12px !important;
     font-weight: 650 !important;
-    padding: 0.48rem 1.2rem !important;
-    border: 1px solid #d1d5db !important;
+    padding: 0.48rem 1.1rem !important;
+    border: 1.5px solid #cfc1ed !important;
     background: #ffffff !important;
-    color: #374151 !important;
+    color: #4f3a82 !important;
     transition: all 0.18s ease !important;
 }
 section.main .stButton > button:hover,
 [data-testid="stAppViewContainer"] .stMain .stButton > button:hover {
-    background: #fef2f2 !important;
-    border-color: #e05252 !important;
-    color: #b91c1c !important;
+    background: #f2edff !important;
+    border-color: #7b61b8 !important;
+    color: #3d2c69 !important;
 }
 section.main .stButton > button[kind="primary"],
 section.main .stButton > button[data-testid="stBaseButton-primary"],
 [data-testid="stAppViewContainer"] .stMain .stButton > button[kind="primary"],
 [data-testid="stAppViewContainer"] .stMain .stButton > button[data-testid="stBaseButton-primary"] {
-    background: linear-gradient(135deg, #d12c2c 0%, #e04f4f 100%) !important;
-    border: 1px solid #c22525 !important;
+    background: linear-gradient(135deg, #7b61b8 0%, #997fd6 100%) !important;
+    border: 1.5px solid #6b52a6 !important;
     color: #ffffff !important;
 }
 section.main .stButton > button[kind="primary"] p,
@@ -456,14 +438,14 @@ section.main .stButton > button[data-testid="stBaseButton-primary"] p,
     color: #ffffff !important;
 }
 .stDownloadButton > button {
-    border-radius: 999px !important;
+    border-radius: 12px !important;
     font-weight: 650 !important;
-    background: linear-gradient(135deg, #d12c2c 0%, #e04f4f 100%) !important;
-    border: 1px solid #c22525 !important;
+    background: linear-gradient(135deg, #34947e 0%, #52b59e 100%) !important;
+    border: 1.5px solid #2b7d6a !important;
     color: #ffffff !important;
 }
 .stDownloadButton > button:hover {
-    background: linear-gradient(135deg, #b91c1c 0%, #d12c2c 100%) !important;
+    background: linear-gradient(135deg, #2b7d6a 0%, #41a18b 100%) !important;
     color: #ffffff !important;
 }
 </style>
@@ -504,7 +486,7 @@ def render_sidebar_nav() -> str:
 
 
 # =====================================================================
-# Shared Utilities: Circular Avatars & LaTeX Formatting
+# Shared Utilities: Photos & LaTeX Formatting
 # =====================================================================
 def _hex_to_rgb(h: str) -> tuple[int, int, int]:
     h = h.lstrip("#")
@@ -520,9 +502,9 @@ def _list_repo_files() -> list[Path]:
     )
 
 
-def _load_circular_avatar_b64(
-    member: dict, idx: int, all_files: list[Path], out_size: int = 320
-) -> str | None:
+def _load_framed_photo(
+    member: dict, idx: int, all_files: list[Path], size: tuple[int, int] = (320, 360)
+):
     ignored_ext = {
         ".py", ".txt", ".md", ".html", ".htm", ".json", ".toml", ".yml", ".yaml", ".csv"
     }
@@ -547,42 +529,25 @@ def _load_circular_avatar_b64(
                 rgba = ImageOps.exif_transpose(raw).convert("RGBA")
                 bg = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
                 bg.alpha_composite(rgba)
-                cropped_src = bg.convert("RGB")
+                photo = ImageOps.fit(
+                    bg.convert("RGB"),
+                    size,
+                    method=Image.Resampling.LANCZOS,
+                    centering=(0.5, 0.22),
+                )
 
-            # Draw at 2x supersampled resolution for razor-smooth circular ring
-            ss = 2
-            canvas_sz = out_size * ss
-            ring_w = 16
-            gap_w = 12
-            photo_offset = ring_w + gap_w
-            photo_sz = canvas_sz - 2 * photo_offset
-
-            photo = ImageOps.fit(
-                cropped_src,
-                (photo_sz, photo_sz),
-                method=Image.Resampling.LANCZOS,
-                centering=(0.5, 0.2),
-            )
-
-            canvas = Image.new("RGBA", (canvas_sz, canvas_sz), (0, 0, 0, 0))
+            pad = 12
+            inner_pad = 4
+            fw = size[0] + 2 * (pad + inner_pad)
+            fh = size[1] + 2 * (pad + inner_pad)
+            canvas = Image.new("RGB", (fw, fh), _hex_to_rgb(member["frame_color"]))
             draw = ImageDraw.Draw(canvas)
-            draw.ellipse(
-                [0, 0, canvas_sz - 1, canvas_sz - 1],
-                fill=_hex_to_rgb(member["ring_color"]) + (255,),
+            draw.rectangle(
+                [pad, pad, fw - pad - 1, fh - pad - 1],
+                fill=(255, 255, 255),
             )
-            draw.ellipse(
-                [ring_w, ring_w, canvas_sz - 1 - ring_w, canvas_sz - 1 - ring_w],
-                fill=(255, 255, 255, 255),
-            )
-
-            mask = Image.new("L", (photo_sz, photo_sz), 0)
-            ImageDraw.Draw(mask).ellipse([0, 0, photo_sz - 1, photo_sz - 1], fill=255)
-            canvas.paste(photo, (photo_offset, photo_offset), mask=mask)
-
-            final_img = canvas.resize((out_size, out_size), Image.Resampling.LANCZOS)
-            buf = io.BytesIO()
-            final_img.save(buf, format="PNG")
-            return base64.b64encode(buf.getvalue()).decode("ascii")
+            canvas.paste(photo, (pad + inner_pad, pad + inner_pad))
+            return canvas
         except Exception:
             continue
 
@@ -663,7 +628,7 @@ def build_2d_figure(vectors, polygons=(), arcs=()) -> go.Figure:
                 y=closed[:, 1],
                 mode="lines",
                 fill="toself",
-                fillcolor=hex_to_rgba(color, 0.12),
+                fillcolor=hex_to_rgba(color, 0.16),
                 line=dict(color=color, width=1.4, dash="dot"),
                 name=label,
                 hoverinfo="skip",
@@ -714,26 +679,26 @@ def build_2d_figure(vectors, polygons=(), arcs=()) -> go.Figure:
     fig.update_layout(
         height=500,
         margin=dict(l=12, r=12, t=12, b=16),
-        plot_bgcolor="#ffffff",
-        paper_bgcolor="#ffffff",
-        font=dict(color="#1f2937"),
+        plot_bgcolor="#fcfbff",
+        paper_bgcolor="#fcfbff",
+        font=dict(color="#2c2838"),
         xaxis=dict(
             range=[-bound, bound],
             title="x",
-            gridcolor="#eaecf0",
+            gridcolor="#e7e2f2",
             zeroline=True,
-            zerolinecolor="#6b7280",
-            zerolinewidth=1.4,
+            zerolinecolor="#5c5670",
+            zerolinewidth=1.5,
         ),
         yaxis=dict(
             range=[-bound, bound],
             title="y",
-            gridcolor="#eaecf0",
+            gridcolor="#e7e2f2",
             scaleanchor="x",
             scaleratio=1,
             zeroline=True,
-            zerolinecolor="#6b7280",
-            zerolinewidth=1.4,
+            zerolinecolor="#5c5670",
+            zerolinewidth=1.5,
         ),
         legend=dict(orientation="h", yanchor="top", y=-0.12, x=0),
     )
@@ -754,7 +719,7 @@ def build_3d_figure(vectors, polygons=(), arcs=()) -> go.Figure:
                 j=list(range(1, count - 1)),
                 k=list(range(2, count)),
                 color=color,
-                opacity=0.18,
+                opacity=0.22,
                 name=label,
                 showlegend=True,
                 hoverinfo="skip",
@@ -826,15 +791,15 @@ def build_3d_figure(vectors, polygons=(), arcs=()) -> go.Figure:
     axis_cfg = dict(
         range=[-bound, bound],
         showbackground=True,
-        backgroundcolor="#f8f9fb",
-        gridcolor="#d8dce3",
-        zerolinecolor="#6b7280",
+        backgroundcolor="#f6f4fc",
+        gridcolor="#ddd7ed",
+        zerolinecolor="#5c5670",
     )
     fig.update_layout(
         height=540,
         margin=dict(l=0, r=0, t=0, b=0),
-        paper_bgcolor="#ffffff",
-        font=dict(color="#1f2937"),
+        paper_bgcolor="#fcfbff",
+        font=dict(color="#2c2838"),
         scene=dict(
             xaxis=dict(title="x", **axis_cfg),
             yaxis=dict(title="y", **axis_cfg),
@@ -852,7 +817,7 @@ def build_3d_figure(vectors, polygons=(), arcs=()) -> go.Figure:
 def render_team_profile() -> None:
     hero_col, snap_col = st.columns([1.32, 1], gap="large")
     with hero_col:
-        hero_html = (
+        st.markdown(
             '<div class="hero-panel">'
             '<div class="eyebrow-chip">Linear Algebra • Group 6</div>'
             '<div class="hero-heading">Final Project: Interactive Linear Algebra App</div>'
@@ -862,11 +827,11 @@ def render_team_profile() -> None:
             'or transform uploaded images with 3×3 homogeneous matrices, determinants, '
             'and inverse matrix verification.'
             '</p>'
-            '</div>'
+            '</div>',
+            unsafe_allow_html=True,
         )
-        st.markdown(hero_html, unsafe_allow_html=True)
-        st.markdown('<div style="height:12px;"></div>', unsafe_allow_html=True)
-        btn_a, btn_b, _ = st.columns([1.15, 1.15, 0.65])
+        st.markdown('<div style="height:10px;"></div>', unsafe_allow_html=True)
+        btn_a, btn_b, _ = st.columns([1.15, 1.15, 0.7])
         with btn_a:
             st.button(
                 "📊 Open Vector Operations",
@@ -884,7 +849,7 @@ def render_team_profile() -> None:
             )
 
     with snap_col:
-        snap_html = (
+        st.markdown(
             '<div class="snapshot-card">'
             '<div class="snapshot-heading">Workspace Modules</div>'
             '<div class="snapshot-item">'
@@ -900,42 +865,35 @@ def render_team_profile() -> None:
             '<div class="stat-pill"><div class="stat-num">5</div><div class="stat-lbl">Transforms</div></div>'
             '<div class="stat-pill"><div class="stat-num">3</div><div class="stat-lbl">Members</div></div>'
             '</div>'
-            '</div>'
+            '</div>',
+            unsafe_allow_html=True,
         )
-        st.markdown(snap_html, unsafe_allow_html=True)
 
     st.markdown('<div class="section-bar">Group 6 Team Members</div>', unsafe_allow_html=True)
     all_files = _list_repo_files()
     cols = st.columns(3, gap="medium")
 
     for idx, (col, member) in enumerate(zip(cols, TEAM_MEMBERS), start=1):
-        avatar_b64 = _load_circular_avatar_b64(member, idx, all_files)
+        framed_img = _load_framed_photo(member, idx, all_files)
         with col:
-            if avatar_b64 is not None:
-                avatar_html = (
-                    f'<img class="member-avatar" '
-                    f'src="data:image/png;base64,{avatar_b64}" '
-                    f'alt="{member["full_name"]}"/>'
-                )
+            if framed_img is not None:
+                st.image(framed_img)
             else:
-                avatar_html = (
-                    f'<div class="member-avatar-fallback" '
-                    f'style="background:{member["tint_bg"]};'
-                    f'color:{member["ink"]};'
-                    f'border:4px solid {member["ring_color"]};">'
+                st.markdown(
+                    f'<div class="portrait-mat" style="background:{member["frame_color"]};">'
+                    f'<div class="portrait-fallback" style="background:{member["tint_bg"]};color:{member["ink"]};">'
                     f'{member["monogram"]}'
-                    f'</div>'
+                    f'</div></div>',
+                    unsafe_allow_html=True,
                 )
-
-            card_html = (
-                f'<div class="team-card">'
-                f'{avatar_html}'
-                f'<div class="member-tag" style="background:{member["tint_bg"]};color:{member["ink"]};border:1px solid {member["ring_color"]};">{member["tag"]}</div>'
+            st.markdown(
+                f'<div class="team-card" style="border-color:{member["frame_color"]};">'
+                f'<div class="member-tag" style="background:{member["tint_bg"]};color:{member["ink"]};border:1px solid {member["frame_color"]};">{member["tag"]}</div>'
                 f'<div class="member-fullname">{member["full_name"]}</div>'
                 f'<div class="member-sid">SID: {member["sid"]}</div>'
-                f'</div>'
+                f'</div>',
+                unsafe_allow_html=True,
             )
-            st.markdown(card_html, unsafe_allow_html=True)
 
 
 # =====================================================================
@@ -1019,9 +977,9 @@ def render_vector_operations() -> None:
     arcs: list[tuple] = []
 
     if show_basis:
-        basis_defs = [("î", [1, 0, 0], SILVER), ("ĵ", [0, 1, 0], SILVER)]
+        basis_defs = [("î", [1, 0, 0], SLATE), ("ĵ", [0, 1, 0], SLATE)]
         if dim == 3:
-            basis_defs.append(("k̂", [0, 0, 1], SILVER))
+            basis_defs.append(("k̂", [0, 0, 1], SLATE))
         for b_label, b_raw, b_col in basis_defs:
             vectors.append(
                 make_vector_trace(
@@ -1049,15 +1007,15 @@ def render_vector_operations() -> None:
             st.caption("Parallelogram rule: tip-to-tail addition gives the main diagonal.")
             vectors.extend(
                 [
-                    make_vector_trace("a", a, CHARCOAL),
-                    make_vector_trace("b", b, MID_GRAY),
-                    make_vector_trace("b (shifted)", b, MID_GRAY, tail=a, dash="dash", width=2),
-                    make_vector_trace("a (shifted)", a, CHARCOAL, tail=b, dash="dash", width=2),
-                    make_vector_trace("a + b", res, RED, width=4),
+                    make_vector_trace("a", a, LAVENDER),
+                    make_vector_trace("b", b, PEACH),
+                    make_vector_trace("b (shifted)", b, PEACH, tail=a, dash="dash", width=2),
+                    make_vector_trace("a (shifted)", a, LAVENDER, tail=b, dash="dash", width=2),
+                    make_vector_trace("a + b", res, MINT, width=4),
                 ]
             )
             polygons.append(
-                (np.array([np.zeros(dim), a, res, b]), "Parallelogram Span", RED)
+                (np.array([np.zeros(dim), a, res, b]), "Parallelogram Span", LAVENDER)
             )
 
         elif operation == OP_SUB:
@@ -1074,10 +1032,10 @@ def render_vector_operations() -> None:
             st.caption("Geometrically, a − b points from the tip of b to the tip of a.")
             vectors.extend(
                 [
-                    make_vector_trace("a", a, CHARCOAL),
-                    make_vector_trace("b", b, MID_GRAY),
-                    make_vector_trace("a − b (origin)", res, RED, width=4),
-                    make_vector_trace("a − b (b → a)", res, RED, tail=b, dash="dash", width=3),
+                    make_vector_trace("a", a, LAVENDER),
+                    make_vector_trace("b", b, PEACH),
+                    make_vector_trace("a − b (origin)", res, MINT, width=4),
+                    make_vector_trace("a − b (b → a)", res, MINT, tail=b, dash="dash", width=3),
                 ]
             )
 
@@ -1107,8 +1065,8 @@ def render_vector_operations() -> None:
                 )
             vectors.extend(
                 [
-                    make_vector_trace("a", a, CHARCOAL),
-                    make_vector_trace(f"{fmt_scalar(k_val)}·a", res, RED, width=4),
+                    make_vector_trace("a", a, LAVENDER),
+                    make_vector_trace(f"{fmt_scalar(k_val)}·a", res, MINT, width=4),
                 ]
             )
 
@@ -1118,29 +1076,29 @@ def render_vector_operations() -> None:
             st.latex(r"\mathbf{a}\cdot\mathbf{b}=" + terms + "=" + fmt_scalar(dot_val))
             st.metric("Scalar Product (a · b)", fmt_scalar(dot_val))
             if abs(dot_val) < 1e-9:
-                badge_bg, badge_fg, badge_txt = "#f3f4f6", CHARCOAL, "Orthogonal (90°)"
+                badge_bg, badge_fg, badge_txt = "#ecfaf6", MINT, "Orthogonal (90°)"
             elif dot_val > 0:
-                badge_bg, badge_fg, badge_txt = "#fef2f2", RED, "Acute Angle (< 90°)"
+                badge_bg, badge_fg, badge_txt = "#f4efff", DEEP_LAVENDER, "Acute Angle (< 90°)"
             else:
-                badge_bg, badge_fg, badge_txt = "#f9e5e5", DARK_RED, "Obtuse Angle (> 90°)"
+                badge_bg, badge_fg, badge_txt = "#fff1ed", PEACH, "Obtuse Angle (> 90°)"
             st.markdown(
                 f'<span class="status-badge" style="background:{badge_bg};color:{badge_fg};">'
                 f'{badge_txt}</span>',
                 unsafe_allow_html=True,
             )
             vectors.extend(
-                [make_vector_trace("a", a, RED), make_vector_trace("b", b, CHARCOAL)]
+                [make_vector_trace("a", a, LAVENDER), make_vector_trace("b", b, PEACH)]
             )
             if np.linalg.norm(b) > EPS:
                 proj = (dot_val / float(b @ b)) * b
                 vectors.append(
-                    make_vector_trace("proj_b(a)", proj, DARK_RED, dash="dash", width=3)
+                    make_vector_trace("proj_b(a)", proj, MINT, dash="dash", width=3)
                 )
                 arc_pts = sample_angle_arc(
                     a, b, 0.32 * min(np.linalg.norm(a), np.linalg.norm(b))
                 )
                 if arc_pts is not None:
-                    arcs.append((arc_pts, "Angle θ", MID_GRAY, "solid"))
+                    arcs.append((arc_pts, "Angle θ", PLUM, "solid"))
 
         elif operation == OP_CROSS:
             res = np.cross(a, b)
@@ -1162,13 +1120,13 @@ def render_vector_operations() -> None:
                 )
             vectors.extend(
                 [
-                    make_vector_trace("a", a, CHARCOAL),
-                    make_vector_trace("b", b, MID_GRAY),
-                    make_vector_trace("a × b", res, RED, width=4),
+                    make_vector_trace("a", a, LAVENDER),
+                    make_vector_trace("b", b, PEACH),
+                    make_vector_trace("a × b", res, MINT, width=4),
                 ]
             )
             polygons.append(
-                (np.array([np.zeros(3), a, a + b, b]), "Spanned Plane", SILVER)
+                (np.array([np.zeros(3), a, a + b, b]), "Spanned Plane", LAVENDER)
             )
 
         elif operation == OP_NORM:
@@ -1176,7 +1134,7 @@ def render_vector_operations() -> None:
             sq_terms = " + ".join(f"({fmt_scalar(x)})^2" for x in a)
             st.latex(r"\|\mathbf{a}\|=\sqrt{" + sq_terms + "}=" + fmt_scalar(mag))
             st.metric("Euclidean Length ‖a‖", fmt_scalar(mag))
-            vectors.append(make_vector_trace("a", a, CHARCOAL, width=4))
+            vectors.append(make_vector_trace("a", a, LAVENDER, width=4))
             if mag > EPS:
                 unit_a = a / mag
                 st.latex(
@@ -1184,19 +1142,19 @@ def render_vector_operations() -> None:
                     + fmt_vec_latex(unit_a)
                 )
                 vectors.append(
-                    make_vector_trace("unit vector â", unit_a, RED, dash="dash", width=3)
+                    make_vector_trace("unit vector â", unit_a, MINT, dash="dash", width=3)
                 )
                 if dim == 2:
                     t = np.linspace(0, 2 * math.pi, 180)
                     circle = np.column_stack([mag * np.cos(t), mag * np.sin(t)])
-                    arcs.append((circle, "Radius ‖a‖", SILVER, "dot"))
+                    arcs.append((circle, "Radius ‖a‖", SLATE, "dot"))
             else:
                 st.caption("Zero vector has no defined unit direction.")
 
         elif operation == OP_ANGLE:
             na, nb = float(np.linalg.norm(a)), float(np.linalg.norm(b))
             vectors.extend(
-                [make_vector_trace("a", a, RED), make_vector_trace("b", b, CHARCOAL)]
+                [make_vector_trace("a", a, LAVENDER), make_vector_trace("b", b, PEACH)]
             )
             if na < EPS or nb < EPS:
                 warning_text = "Angle is undefined when either vector is the zero vector."
@@ -1221,11 +1179,11 @@ def render_vector_operations() -> None:
                 m2.metric("Angle (Radians)", f"{theta:.4f}")
                 arc_pts = sample_angle_arc(a, b, 0.36 * min(na, nb))
                 if arc_pts is not None:
-                    arcs.append((arc_pts, "Angle θ", SOFT_RED, "solid"))
+                    arcs.append((arc_pts, "Angle θ", PLUM, "solid"))
 
         elif operation == OP_PROJ:
             vectors.extend(
-                [make_vector_trace("a", a, CHARCOAL), make_vector_trace("b", b, MID_GRAY)]
+                [make_vector_trace("a", a, LAVENDER), make_vector_trace("b", b, PEACH)]
             )
             bb = float(b @ b)
             if bb < EPS:
@@ -1251,8 +1209,8 @@ def render_vector_operations() -> None:
                 )
                 vectors.extend(
                     [
-                        make_vector_trace("proj_b(a)", proj, RED, width=4),
-                        make_vector_trace("orthogonal a⊥", perp, DARK_RED, tail=proj, dash="dash", width=3),
+                        make_vector_trace("proj_b(a)", proj, MINT, width=4),
+                        make_vector_trace("orthogonal a⊥", perp, PLUM, tail=proj, dash="dash", width=3),
                     ]
                 )
 
@@ -1275,22 +1233,23 @@ def render_vector_operations() -> None:
 # MENU 3: Image Transformations
 # =====================================================================
 def generate_sample_image(width: int = 440, height: int = 320) -> Image.Image:
-    """Create a clean white, soft gray, and red asymmetric sample image."""
-    canvas = Image.new("RGBA", (width, height), (247, 248, 250, 255))
+    """Create a pastel asymmetric sample image so rotation/reflection are clear."""
+    canvas = Image.new("RGBA", (width, height), (245, 241, 255, 255))
     draw = ImageDraw.Draw(canvas)
 
     for gx in range(0, width, 40):
-        draw.line([(gx, 0), (gx, height)], fill=(226, 229, 234, 255), width=1)
+        draw.line([(gx, 0), (gx, height)], fill=(224, 217, 242, 255), width=1)
     for gy in range(0, height, 40):
-        draw.line([(0, gy), (width, gy)], fill=(226, 229, 234, 255), width=1)
+        draw.line([(0, gy), (width, gy)], fill=(224, 217, 242, 255), width=1)
 
-    draw.rectangle([155, 56, 200, 260], fill=(75, 85, 99, 255))
-    draw.rectangle([155, 56, 330, 102], fill=(209, 44, 44, 255))
-    draw.rectangle([155, 138, 286, 180], fill=(156, 163, 175, 255))
+    # Asymmetric letter "F" + geometric accents
+    draw.rectangle([155, 56, 200, 260], fill=(123, 97, 184, 255))
+    draw.rectangle([155, 56, 330, 102], fill=(123, 97, 184, 255))
+    draw.rectangle([155, 138, 286, 180], fill=(52, 148, 126, 255))
 
-    draw.ellipse([22, 22, 58, 58], fill=(209, 44, 44, 255))
-    draw.rectangle([0, 0, width - 1, height - 1], outline=(156, 163, 175, 255), width=4)
-    draw.text((22, height - 28), "SAMPLE", fill=(55, 65, 81, 255))
+    draw.ellipse([22, 22, 58, 58], fill=(217, 122, 99, 255))
+    draw.rectangle([0, 0, width - 1, height - 1], outline=(123, 97, 184, 255), width=5)
+    draw.text((22, height - 28), "SAMPLE", fill=(88, 66, 144, 255))
     return canvas
 
 
@@ -1513,8 +1472,8 @@ def render_image_transformations() -> None:
             if det_val > 0
             else "Orientation Reversed (Reflection)"
         )
-        orient_bg = "#f3f4f6" if det_val > 0 else "#fef2f2"
-        orient_fg = CHARCOAL if det_val > 0 else RED
+        orient_bg = "#ecfaf6" if det_val > 0 else "#fff1ed"
+        orient_fg = MINT if det_val > 0 else PEACH
         st.metric("Determinant det(M₂ₓ₂) — Area Factor", fmt_scalar(det_val))
         st.markdown(
             f'<span class="status-badge" style="background:{orient_bg};color:{orient_fg};">'
@@ -1536,14 +1495,14 @@ def render_image_transformations() -> None:
         e2_t = (M @ np.array([0.0, scale_len, 1.0]))[:2]
 
         frame_vecs = [
-            make_vector_trace("e₁ (original)", [scale_len, 0.0], SILVER, dash="dot", width=2),
-            make_vector_trace("e₂ (original)", [0.0, scale_len], SILVER, dash="dot", width=2),
-            make_vector_trace("M·e₁ (transformed)", e1_t, RED, tail=origin_t, width=3),
-            make_vector_trace("M·e₂ (transformed)", e2_t, CHARCOAL, tail=origin_t, width=3),
+            make_vector_trace("e₁ (original)", [scale_len, 0.0], SLATE, dash="dot", width=2),
+            make_vector_trace("e₂ (original)", [0.0, scale_len], SLATE, dash="dot", width=2),
+            make_vector_trace("M·e₁ (transformed)", e1_t, LAVENDER, tail=origin_t, width=3),
+            make_vector_trace("M·e₂ (transformed)", e2_t, PEACH, tail=origin_t, width=3),
         ]
         frame_polys = [
-            (orig_corners, "Original Frame", MID_GRAY),
-            (new_corners, "Transformed Frame", RED),
+            (orig_corners, "Original Frame", MINT),
+            (new_corners, "Transformed Frame", PEACH),
         ]
         st.plotly_chart(build_2d_figure(frame_vecs, frame_polys), theme=None)
 
@@ -1552,7 +1511,7 @@ def render_image_transformations() -> None:
 # Entry Point
 # =====================================================================
 def main() -> None:
-    inject_theme()
+    inject_pastel_theme()
     if "active_view" not in st.session_state:
         st.session_state["active_view"] = MENU_TEAM
 
