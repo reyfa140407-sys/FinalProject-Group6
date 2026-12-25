@@ -76,10 +76,10 @@ def generate_sample_grid_image():
     draw.text((w - 22, h // 2 + 6), "+X", fill=(71, 85, 105))
     draw.text((w // 2 + 6, 8), "+Y", fill=(71, 85, 105))
 
-    draw.rounded_rectangle([95, 75, 385, 285], radius=22, fill=(255, 255, 255), outline=(109, 40, 217), width=4)
-    draw.polygon([(240, 105), (165, 215), (315, 215)], fill=(124, 58, 237), outline=(76, 29, 149))
-    draw.ellipse([217, 152, 263, 198], fill=(219, 39, 119), outline=(190, 24, 93), width=3)
-    draw.rectangle([175, 228, 305, 242], fill=(237, 233, 254), outline=(124, 58, 237), width=1)
+    draw.rounded_rectangle([95, 75, 385, 285], radius=22, fill=(255, 255, 255), outline=(190, 24, 93), width=4)
+    draw.polygon([(240, 105), (165, 215), (315, 215)], fill=(219, 39, 119), outline=(131, 24, 67))
+    draw.ellipse([217, 152, 263, 198], fill=(156, 163, 175), outline=(107, 114, 128), width=3)
+    draw.rectangle([175, 228, 305, 242], fill=(252, 231, 243), outline=(219, 39, 119), width=1)
     draw.text((196, 252), "Final Project  2D", fill=(15, 23, 42))
     return img
 
@@ -110,9 +110,9 @@ def add_3d_vector(fig, p0, p1, name, color, dash="solid", width=6):
     ))
 
 DEFAULT_AVATARS = [
-    load_member_photo("member1", make_default_avatar("#EDE9FE", "#4C1D95", "#7C3AED", "#DDD6FE")),
-    load_member_photo("member2", make_default_avatar("#FCE7F3", "#9D174D", "#DB2777", "#FBCFE8")),
-    load_member_photo("member3", make_default_avatar("#FAE8FF", "#701A75", "#C026D3", "#F5D0FE"))
+    load_member_photo("member1", make_default_avatar("#FCE7F3", "#831843", "#DB2777", "#FBCFE8")),
+    load_member_photo("member2", make_default_avatar("#E5E7EB", "#374151", "#6B7280", "#D1D5DB")),
+    load_member_photo("member3", make_default_avatar("#FCE7F3", "#831843", "#F472B6", "#FBCFE8"))
 ]
 
 # ==============================================================================
@@ -123,7 +123,7 @@ st.markdown("""
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
 
 .stApp {
-    background-color: #FAF8FC;
+    background-color: #F7F7F9;
     color: #1E293B;
     font-family: 'Inter', sans-serif;
 }
@@ -136,7 +136,7 @@ p, label, .stMarkdown {
     color: #334155;
 }
 [data-testid="stSidebar"] {
-    background-color: #F4EFF8;
+    background-color: #E9EAEE;
     border-right: 1px solid #CBD5E1;
 }
 [data-testid="stSidebar"] h1,
@@ -159,15 +159,15 @@ p, label, .stMarkdown {
     transition: all 0.18s ease;
 }
 button[kind="primary"] {
-    background: linear-gradient(135deg, #6D28D9 0%, #7C3AED 100%) !important;
+    background: linear-gradient(135deg, #BE185D 0%, #DB2777 100%) !important;
     color: #FFFFFF !important;
     border: none !important;
-    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25) !important;
+    box-shadow: 0 4px 12px rgba(219, 39, 119, 0.25) !important;
 }
 button[kind="primary"]:hover {
-    background: linear-gradient(135deg, #5B21B6 0%, #6D28D9 100%) !important;
+    background: linear-gradient(135deg, #9D174D 0%, #BE185D 100%) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 6px 16px rgba(124, 58, 237, 0.30) !important;
+    box-shadow: 0 6px 16px rgba(219, 39, 119, 0.30) !important;
 }
 button[kind="primary"] * {
     color: #FFFFFF !important;
@@ -179,9 +179,9 @@ button[kind="primary"] * {
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
 }
 [data-testid="stSidebar"] button[kind="secondary"]:hover {
-    background-color: #F3E8FF !important;
-    border-color: #C084FC !important;
-    color: #7E22CE !important;
+    background-color: #FCE7F3 !important;
+    border-color: #F9A8D4 !important;
+    color: #BE185D !important;
 }
 .stButton > button {
     background-color: #FFFFFF;
@@ -194,14 +194,14 @@ button[kind="primary"] * {
     transition: all 0.18s ease;
 }
 .stButton > button:hover {
-    background-color: #F5F3FF;
-    border-color: #8B5CF6;
-    color: #6D28D9;
+    background-color: #FDF2F8;
+    border-color: #EC4899;
+    color: #BE185D;
 }
 .hero-box {
     background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%);
     border: 1px solid #DCE4EE;
-    border-left: 5px solid #7C3AED;
+    border-left: 5px solid #DB2777;
     box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
     padding: 1.45rem 1.8rem;
     border-radius: 18px;
@@ -209,14 +209,14 @@ button[kind="primary"] * {
 }
 .hero-pill {
     display: inline-block;
-    background-color: #F5F3FF;
-    color: #6D28D9;
+    background-color: #FDF2F8;
+    color: #BE185D;
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.73rem;
     font-weight: 700;
     padding: 4px 11px;
     border-radius: 999px;
-    border: 1px solid #DDD6FE;
+    border: 1px solid #FBCFE8;
     margin-bottom: 0.5rem;
 }
 .hero-title {
@@ -249,7 +249,7 @@ button[kind="primary"] * {
 }
 .member-card:hover {
     transform: translateY(-3px);
-    box-shadow: 0 10px 26px rgba(124, 58, 237, 0.10);
+    box-shadow: 0 10px 26px rgba(219, 39, 119, 0.10);
 }
 .member-photo {
     width: 132px !important;
@@ -262,7 +262,7 @@ button[kind="primary"] * {
     object-fit: cover !important;
     display: block !important;
     margin: 0 auto 1rem auto !important;
-    border: 4px solid #EDE9FE !important;
+    border: 4px solid #FCE7F3 !important;
     box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12) !important;
 }
 .member-badge {
@@ -291,9 +291,9 @@ button[kind="primary"] * {
 .member-id {
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.85rem;
-    color: #6D28D9;
-    background: #F5F3FF;
-    border: 1px solid #DDD6FE;
+    color: #BE185D;
+    background: #FDF2F8;
+    border: 1px solid #FBCFE8;
     padding: 3px 12px;
     border-radius: 8px;
     margin-bottom: 0.9rem;
@@ -377,10 +377,10 @@ button[kind="primary"] * {
 }
 .matrix-banner {
     background: #FFFFFF;
-    border: 1.5px solid #DDD6FE;
+    border: 1.5px solid #FBCFE8;
     border-radius: 14px;
     padding: 0.9rem 1.15rem;
-    box-shadow: 0 4px 14px rgba(124, 58, 237, 0.05);
+    box-shadow: 0 4px 14px rgba(219, 39, 119, 0.05);
     margin-bottom: 0.9rem;
 }
 [data-testid="stMetric"] {
@@ -392,11 +392,11 @@ button[kind="primary"] * {
 }
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]),
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {
-    background-color: #F5F3FF !important;
+    background-color: #FDF2F8 !important;
 }
 [data-testid="stAlertContentSuccess"] *,
 [data-testid="stAlertContentInfo"] * {
-    color: #5B21B6 !important;
+    color: #9D174D !important;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -418,8 +418,8 @@ TEAM_MEMBERS = [
         "Role": "Vector Operations Engine & 2D/3D Mathematical Modeling",
         "Photo": DEFAULT_AVATARS[0],
         "PhotoPos": "center 20%",
-        "BadgeBg": "#EDE9FE",
-        "BadgeColor": "#6D28D9"
+        "BadgeBg": "#FCE7F3",
+        "BadgeColor": "#BE185D"
     },
     {
         "Name": "Bunga Gembira",
@@ -427,8 +427,8 @@ TEAM_MEMBERS = [
         "Role": "2D/3D Interactive Visualization & Geometric Analysis",
         "Photo": DEFAULT_AVATARS[1],
         "PhotoPos": "center 65%",
-        "BadgeBg": "#FCE7F3",
-        "BadgeColor": "#BE185D"
+        "BadgeBg": "#E5E7EB",
+        "BadgeColor": "#4B5563"
     },
     {
         "Name": "Kenzie Adityawarman",
@@ -436,8 +436,8 @@ TEAM_MEMBERS = [
         "Role": "2D Matrix Image Transformations & UI Design",
         "Photo": DEFAULT_AVATARS[2],
         "PhotoPos": "center 20%",
-        "BadgeBg": "#FAE8FF",
-        "BadgeColor": "#A21CAF"
+        "BadgeBg": "#FCE7F3",
+        "BadgeColor": "#9D174D"
     }
 ]
 
@@ -547,8 +547,8 @@ if st.session_state.active_page == "team":
     nav_c1, nav_c2 = st.columns(2)
     with nav_c1:
         st.markdown("""
-        <div class="nav-card" style="border-left: 5px solid #7C3AED;">
-            <span class="nav-card-badge" style="background:#EDE9FE; color:#6D28D9;">MENU 02</span>
+        <div class="nav-card" style="border-left: 5px solid #DB2777;">
+            <span class="nav-card-badge" style="background:#FCE7F3; color:#BE185D;">MENU 02</span>
             <div class="nav-card-title">📊 Vector Operations & Visualization (2D & 3D)</div>
             <p class="nav-card-desc">Compute addition, subtraction, scalar multiplication, dot product, angle, projection, and cross product with interactive 2D & 3D Plotly charts.</p>
         </div>
@@ -564,8 +564,8 @@ if st.session_state.active_page == "team":
 
     with nav_c2:
         st.markdown("""
-        <div class="nav-card" style="border-left: 5px solid #DB2777;">
-            <span class="nav-card-badge" style="background:#FCE7F3; color:#BE185D;">MENU 03</span>
+        <div class="nav-card" style="border-left: 5px solid #6B7280;">
+            <span class="nav-card-badge" style="background:#E5E7EB; color:#4B5563;">MENU 03</span>
             <div class="nav-card-title">🖼️ Image Transformations (2D Matrix)</div>
             <p class="nav-card-desc">Upload any photo and apply Rotation, Scaling, Reflection, Shearing, and Translation with live parameters, 3×3 matrices, inverse T⁻¹, and basis plot.</p>
         </div>
@@ -609,14 +609,14 @@ elif st.session_state.active_page == "vectors":
 
     in_c1, in_c2, in_c3 = st.columns([1.2, 1.2, 0.8])
     with in_c1:
-        st.markdown("**Vector u** (Violet)")
+        st.markdown("**Vector u** (Pink)")
         uc = st.columns(3 if is_3d else 2)
         ux = uc[0].number_input("uₓ", step=0.5, key="u_x")
         uy = uc[1].number_input("uᵧ", step=0.5, key="u_y")
         uz = uc[2].number_input("u_z", step=0.5, key="u_z") if is_3d else 0.0
 
     with in_c2:
-        st.markdown("**Vector v** (Pink)")
+        st.markdown("**Vector v** (Silver)")
         vc = st.columns(3 if is_3d else 2)
         vx = vc[0].number_input("vₓ", step=0.5, key="v_x")
         vy = vc[1].number_input("vᵧ", step=0.5, key="v_y")
@@ -696,14 +696,14 @@ elif st.session_state.active_page == "vectors":
                     line=dict(color="#D97706", width=1.6, dash="dash")
                 ))
 
-            add_2d_vector(fig, 0, 0, u[0], u[1], "u", "#6D28D9", width=3.5)
-            add_2d_vector(fig, 0, 0, v[0], v[1], "v", "#DB2777", width=3.5)
+            add_2d_vector(fig, 0, 0, u[0], u[1], "u", "#BE185D", width=3.5)
+            add_2d_vector(fig, 0, 0, v[0], v[1], "v", "#6B7280", width=3.5)
             if show_add:
-                add_2d_vector(fig, 0, 0, u_plus_v[0], u_plus_v[1], "u + v", "#C026D3", width=3)
+                add_2d_vector(fig, 0, 0, u_plus_v[0], u_plus_v[1], "u + v", "#F472B6", width=3)
             if show_sub:
-                add_2d_vector(fig, 0, 0, u_minus_v[0], u_minus_v[1], "u − v", "#EA580C", dash="dash", width=2.5)
+                add_2d_vector(fig, 0, 0, u_minus_v[0], u_minus_v[1], "u − v", "#7F1D1D", dash="dash", width=2.5)
             if show_ku:
-                add_2d_vector(fig, 0, 0, ku[0], ku[1], f"{fmt(k_val, 1)}u", "#A855F7", dash="dashdot", width=2.5)
+                add_2d_vector(fig, 0, 0, ku[0], ku[1], f"{fmt(k_val, 1)}u", "#EC4899", dash="dashdot", width=2.5)
             if show_proj and norm_v > 1e-12:
                 add_2d_vector(fig, 0, 0, proj_uv[0], proj_uv[1], "projᵥ(u)", "#D97706", width=3)
 
@@ -738,17 +738,17 @@ elif st.session_state.active_page == "vectors":
                     y=[0.0, u[1], u_plus_v[1], v[1]],
                     z=[0.0, u[2], u_plus_v[2], v[2]],
                     i=[0, 0], j=[1, 2], k=[2, 3],
-                    opacity=0.20, color="#8B5CF6", name="Span Area"
+                    opacity=0.20, color="#EC4899", name="Span Area"
                 ))
 
-            add_3d_vector(fig3d, [0, 0, 0], u, "u", "#6D28D9", width=7)
-            add_3d_vector(fig3d, [0, 0, 0], v, "v", "#DB2777", width=7)
+            add_3d_vector(fig3d, [0, 0, 0], u, "u", "#BE185D", width=7)
+            add_3d_vector(fig3d, [0, 0, 0], v, "v", "#6B7280", width=7)
             if show_add:
-                add_3d_vector(fig3d, [0, 0, 0], u_plus_v, "u + v", "#C026D3", width=6)
+                add_3d_vector(fig3d, [0, 0, 0], u_plus_v, "u + v", "#F472B6", width=6)
             if show_sub:
-                add_3d_vector(fig3d, [0, 0, 0], u_minus_v, "u − v", "#EA580C", dash="dash", width=5)
+                add_3d_vector(fig3d, [0, 0, 0], u_minus_v, "u − v", "#7F1D1D", dash="dash", width=5)
             if show_ku:
-                add_3d_vector(fig3d, [0, 0, 0], ku, f"{fmt(k_val, 1)}u", "#A855F7", dash="dash", width=5)
+                add_3d_vector(fig3d, [0, 0, 0], ku, f"{fmt(k_val, 1)}u", "#EC4899", dash="dash", width=5)
             if show_proj and norm_v > 1e-12:
                 fig3d.add_trace(go.Scatter3d(
                     x=[u[0], proj_uv[0]], y=[u[1], proj_uv[1]], z=[u[2], proj_uv[2]],
@@ -891,8 +891,8 @@ elif st.session_state.active_page == "transform":
     r1c1, r1c2, r1c3 = st.columns(3)
     with r1c1:
         st.markdown("""
-        <div class="op-card-header" style="border-left: 4px solid #C026D3;">
-            <span class="op-badge" style="background:#FAE8FF; color:#A21CAF;">1 · ROTATION</span>
+        <div class="op-card-header" style="border-left: 4px solid #F472B6;">
+            <span class="op-badge" style="background:#FCE7F3; color:#9D174D;">1 · ROTATION</span>
             <div class="op-title">Rotation Angle (θ)</div>
             <div class="op-sub">Counter-clockwise around center (+θ)</div>
         </div>
@@ -902,8 +902,8 @@ elif st.session_state.active_page == "transform":
 
     with r1c2:
         st.markdown("""
-        <div class="op-card-header" style="border-left: 4px solid #DB2777;">
-            <span class="op-badge" style="background:#FCE7F3; color:#BE185D;">2 · SCALING</span>
+        <div class="op-card-header" style="border-left: 4px solid #6B7280;">
+            <span class="op-badge" style="background:#E5E7EB; color:#4B5563;">2 · SCALING</span>
             <div class="op-title">Scale Factors (sₓ, sᵧ)</div>
             <div class="op-sub">Set 0 to inspect a singular matrix (det = 0)</div>
         </div>
@@ -926,8 +926,8 @@ elif st.session_state.active_page == "transform":
     r2c1, r2c2 = st.columns(2)
     with r2c1:
         st.markdown("""
-        <div class="op-card-header" style="border-left: 4px solid #A855F7;">
-            <span class="op-badge" style="background:#F3E8FF; color:#7E22CE;">4 · SHEARING</span>
+        <div class="op-card-header" style="border-left: 4px solid #EC4899;">
+            <span class="op-badge" style="background:#FCE7F3; color:#BE185D;">4 · SHEARING</span>
             <div class="op-title">Shear Factors (shₓ, shᵧ)</div>
             <div class="op-sub">Slants edges linearly along X and Y axes</div>
         </div>
@@ -939,8 +939,8 @@ elif st.session_state.active_page == "transform":
 
     with r2c2:
         st.markdown("""
-        <div class="op-card-header" style="border-left: 4px solid #7C3AED;">
-            <span class="op-badge" style="background:#EDE9FE; color:#6D28D9;">5 · TRANSLATION</span>
+        <div class="op-card-header" style="border-left: 4px solid #DB2777;">
+            <span class="op-badge" style="background:#FCE7F3; color:#BE185D;">5 · TRANSLATION</span>
             <div class="op-title">Shift Vector (tₓ, tᵧ)</div>
             <div class="op-sub">Right (+tₓ), Up (+tᵧ) in Cartesian pixels</div>
         </div>
@@ -1011,12 +1011,12 @@ elif st.session_state.active_page == "transform":
             ))
             fig_b.add_trace(go.Scatter(
                 x=sq_trans[0], y=sq_trans[1], mode="lines+markers",
-                fill="toself", fillcolor="rgba(124, 58, 237, 0.14)", name="Transformed",
-                line=dict(color="#7C3AED", width=2.5),
-                marker=dict(size=5, color="#7C3AED")
+                fill="toself", fillcolor="rgba(219, 39, 119, 0.14)", name="Transformed",
+                line=dict(color="#DB2777", width=2.5),
+                marker=dict(size=5, color="#DB2777")
             ))
-            add_2d_vector(fig_b, 0, 0, e1_t[0], e1_t[1], "î' (Col 1)", "#6D28D9", width=3.5)
-            add_2d_vector(fig_b, 0, 0, e2_t[0], e2_t[1], "ĵ' (Col 2)", "#DB2777", width=3.5)
+            add_2d_vector(fig_b, 0, 0, e1_t[0], e1_t[1], "î' (Col 1)", "#BE185D", width=3.5)
+            add_2d_vector(fig_b, 0, 0, e2_t[0], e2_t[1], "ĵ' (Col 2)", "#6B7280", width=3.5)
 
             lim = max(float(np.max(np.abs(sq_trans))), 2.2) * 1.25
             fig_b.update_layout(
@@ -1034,7 +1034,7 @@ elif st.session_state.active_page == "transform":
 
     st.markdown("""
     <div class="matrix-banner">
-        <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:700; color:#6D28D9;">MULTIPLICATION ORDER (RIGHT → LEFT):</span>
+        <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:700; color:#BE185D;">MULTIPLICATION ORDER (RIGHT → LEFT):</span>
           
         <b>T = T<sub>trans</sub> · T<sub>rot</sub> · T<sub>shear</sub> · T<sub>scale</sub> · T<sub>ref</sub></b>
         <span style="color:#64748B; font-size:0.86rem;">  (Reflection → Scaling → Shearing → Rotation → Translation)</span>
