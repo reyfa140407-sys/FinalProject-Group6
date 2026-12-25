@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 from PIL import Image, ImageDraw
 
 st.set_page_config(
-    page_title="Final Project — Linear Algebra Project (group 6)",
+    page_title="Visualgebra — Interactive Linear Algebra Studio",
     page_icon="📐",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -80,7 +80,7 @@ def generate_sample_grid_image():
     draw.polygon([(240, 105), (165, 215), (315, 215)], fill=(219, 39, 119), outline=(131, 24, 67))
     draw.ellipse([217, 152, 263, 198], fill=(156, 163, 175), outline=(107, 114, 128), width=3)
     draw.rectangle([175, 228, 305, 242], fill=(252, 231, 243), outline=(219, 39, 119), width=1)
-    draw.text((196, 252), "Final Project  2D", fill=(15, 23, 42))
+    draw.text((196, 252), "Visualgebra 2D", fill=(15, 23, 42))
     return img
 
 def add_2d_vector(fig, x0, y0, x1, y1, name, color, dash="solid", width=3):
@@ -490,7 +490,7 @@ def set_tr_preset(rot, sx, sy, ref, shx, shy, tx, ty):
 # SIDEBAR NAVIGATION (3 MENUS)
 # ==============================================================================
 with st.sidebar:
-    st.markdown("### 📐 Final Project")
+    st.markdown("### 📐 Visualgebra")
     st.caption("group 6 · IE CLASS 2 · LINEAR ALGEBRA")
     st.markdown("---")
 
@@ -511,7 +511,7 @@ with st.sidebar:
 
     st.markdown("---")
     st.markdown("**Class:** `IE Class 2`")
-    st.markdown("**Group:** `group 6 — Final Project`")
+    st.markdown("**Group:** `group 6 — Visualgebra`")
     st.markdown("**Modules:** `3 Interactive Menus`")
 
 # ==============================================================================
@@ -521,7 +521,7 @@ if st.session_state.active_page == "team":
     st.markdown("""
     <div class="hero-box">
         <div class="hero-pill">MENU 01 // group 6 · IE CLASS 2</div>
-        <h1 class="hero-title">Final Project — Team Profile</h1>
+        <h1 class="hero-title">Visualgebra — Team Profile</h1>
         <p class="hero-desc">Linear Algebra Final Project featuring interactive 2D/3D vector operations, geometric visualizations, and 2D matrix image transformations.</p>
     </div>
     """, unsafe_allow_html=True)
@@ -991,7 +991,7 @@ elif st.session_state.active_page == "transform":
                 st.download_button(
                     label="⬇️ Download Result (PNG)",
                     data=buf.getvalue(),
-                    file_name="Final Project_transformed.png",
+                    file_name="Visualgebra_transformed.png",
                     mime="image/png",
                     use_container_width=True
                 )
@@ -1035,7 +1035,6 @@ elif st.session_state.active_page == "transform":
     st.markdown("""
     <div class="matrix-banner">
         <span style="font-family:'JetBrains Mono',monospace; font-size:0.75rem; font-weight:700; color:#BE185D;">MULTIPLICATION ORDER (RIGHT → LEFT):</span>
-          
         <b>T = T<sub>trans</sub> · T<sub>rot</sub> · T<sub>shear</sub> · T<sub>scale</sub> · T<sub>ref</sub></b>
         <span style="color:#64748B; font-size:0.86rem;">  (Reflection → Scaling → Shearing → Rotation → Translation)</span>
     </div>
